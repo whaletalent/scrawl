@@ -2,6 +2,7 @@ import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { startServer } from "./server.js";
 import { MAX_MESSAGE_BYTES } from "../src/app.js";
+import { MAX_DRAWING_CHARS } from "../src/handlers.js";
 import { connect, createRoom, type, sleep, IMG } from "./client.js";
 
 let srv: Awaited<ReturnType<typeof startServer>>;
@@ -42,6 +43,48 @@ test("a drawing that is not an inline PNG is ignored", async () => {
   const [drawing] = (await final).drawings;
   assert.equal(drawing.topImageDataUrl, IMG);
   assert.equal(drawing.bottomImageDataUrl, IMG);
+});
+
+test("a drawing over the size limit is ignored", async () => {
+  const { clients } = await createRoom(srv.url, 2, {
+    gameMode: "split-body",
+    totalRounds: 1,
+    turnDuration: 60,
+  });
+  const [host, guest] = clients;
+  const started = guest.wait(type("split-round-start"));
+  host.send({ type: "start-game" });
+  await started;
+
+  const huge = IMG + "A".repeat(MAX_DRAWING_CHARS - IMG.length + 1);
+  host.send({ type: "submit-split-drawing", imageDataUrl: IMG });
+  guest.send({ type: "submit-split-drawing", imageDataUrl: huge });
+  await sleep(100);
+  assert.ok(
+    !host.seen(type("split-final-results")),
+    "the oversized drawing must not count",
+  );
+
+  const final = host.wait(type("split-final-results"));
+  guest.send({ type: "submit-split-drawing", imageDataUrl: IMG });
+  await final;
+});
+
+test("theme and vote messages with the wrong types are ignored without an error", async () => {
+  const { clients } = await createRoom(srv.url, 4, { totalRounds: 1 });
+  const [host] = clients;
+  const themes = host.wait(type("phase-change"));
+  host.send({ type: "start-game" });
+  await themes;
+
+  for (const text of [42, null, { a: 1 }, ["x"]])
+    host.send({ type: "submit-theme", text });
+  host.send({ type: "vote-drawing", pairId: { x: 1 }, rank: 1 });
+  host.send({ type: "vote-drawing", pairId: "nope", rank: 7 });
+  const ok = host.wait(type("theme-submitted"));
+  host.send({ type: "submit-theme", text: "um tema" });
+  assert.equal((await ok).theme.text, "um tema");
+  assert.ok(!host.seen(type("error")), "no generic error for a bad field");
 });
 
 test("malformed messages get an error and don't break the connection", async () => {

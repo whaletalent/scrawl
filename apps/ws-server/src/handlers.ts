@@ -85,7 +85,17 @@ function handleRejoin(ws: WebSocket, roomCode: string, token: string) {
   const room = getRoom(roomCode);
   const player =
     room && Array.from(room.players.values()).find((p) => p.token === token);
-  if (!room || !player || typeof token !== "string") {
+  // One socket is one player. A socket already playing as someone else must
+  // not take this slot too: its first player would keep a socket nobody
+  // tracks any more, never be dropped, and keep their room alive for good.
+  const current = wsToPlayer.get(ws);
+  if (
+    !room ||
+    !player ||
+    typeof token !== "string" ||
+    (current && current.playerId !== player.id) ||
+    identifying.has(ws)
+  ) {
     ws.send(JSON.stringify({ type: "rejoin-failed" }));
     return;
   }
@@ -139,10 +149,20 @@ export function handleConnection(ws: WebSocket) {
   });
 }
 
+/**
+ * Longest drawing a player may submit, in characters: the 1.5 MB the gallery
+ * accepts for a whole composed picture, as base64. A real 800×600 layer is a
+ * small fraction of it. Every drawing of the game is kept in memory and sent
+ * to every player, so the 4 MB message limit alone is far too generous.
+ */
+export const MAX_DRAWING_CHARS = 2_000_000;
+
 /** Drawings are relayed to other players' <img> tags, so accept nothing but an inline PNG. */
 function isPngDataUrl(value: unknown): value is string {
   return (
-    typeof value === "string" && value.startsWith("data:image/png;base64,")
+    typeof value === "string" &&
+    value.startsWith("data:image/png;base64,") &&
+    value.length <= MAX_DRAWING_CHARS
   );
 }
 
@@ -401,9 +421,9 @@ function handlePlayAgain(ws: WebSocket) {
   publishRooms();
 }
 
-function handleSubmitTheme(ws: WebSocket, text: string) {
+function handleSubmitTheme(ws: WebSocket, text: unknown) {
   const info = wsToPlayer.get(ws);
-  if (!info) return;
+  if (!info || typeof text !== "string") return;
 
   const room = getRoom(info.roomCode);
   if (!room || room.phase !== "theme-creation") return;
@@ -548,9 +568,10 @@ function handleSubmitSplitDrawing(
   handleSplitDrawingSubmit(room, info.playerId, imageDataUrl, roundOf(round));
 }
 
-function handleVoteDrawing(ws: WebSocket, pairId: string, rank: 1 | 2 | 3) {
+function handleVoteDrawing(ws: WebSocket, pairId: unknown, rank: unknown) {
   const info = wsToPlayer.get(ws);
-  if (!info) return;
+  if (!info || typeof pairId !== "string") return;
+  if (rank !== 1 && rank !== 2 && rank !== 3) return;
 
   const room = getRoom(info.roomCode);
   if (!room || room.phase !== "drawing-voting") return;
