@@ -10,6 +10,11 @@ updates:
     groups:
       minor-and-patch:
         update-types: [minor, patch]
+    ignore:
+      # TypeScript 7 is the native compiler; typescript-eslint (peer <6.1) and
+      # Next's type check don't support it yet. Remove once they do (see #4).
+      - dependency-name: typescript
+        versions: [">=7"]
   - package-ecosystem: github-actions
     directory: /
     schedule:
@@ -27,3 +32,8 @@ updates:
     commit-message:
       prefix: chore
       include: scope
+    ignore:
+      # The image follows the repo's Node LTS (.nvmrc, engines, CI). Odd majors
+      # never become LTS; move to the next LTS by hand, with .nvmrc (see #14).
+      - dependency-name: node
+        update-types: [version-update:semver-major]
