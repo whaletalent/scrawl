@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 Scrawl — a realtime multiplayer party drawing game. Two-workspace npm monorepo:
 
-- `apps/web` — Next.js 15 (App Router) + React 19 + Tailwind v4, built as a **static export** (`output: "export"`) and deployed to GitHub Pages. Port **3000** in dev.
+- `apps/web` — Next.js 16 (App Router) + React 19 + Tailwind v4, built as a **static export** (`output: "export"`) and deployed to GitHub Pages. Port **3000** in dev.
 - `apps/ws-server` — standalone WebSocket server (`ws`) run with `tsx`. Port **8080**.
 
 The WebSocket server is authoritative for game state; all rooms live in memory (`rooms: Map<string, Room>` in `apps/ws-server/src/room-manager.ts`). A restart drops every active game — there is no persistence layer. (The original MVP plan called for Firebase; it was never wired in and was removed. `.env.local` may still hold unused `NEXT_PUBLIC_FIREBASE_*` vars.)

@@ -122,7 +122,9 @@ test("e-mail, password and username rules are enforced", async ({ page }) => {
     await page.getByPlaceholder("Username").fill(bad);
     await page.getByRole("button", { name: "Continuar" }).click();
     await expect(page.locator("p.text-red-600")).toBeVisible();
-    await expect(page.getByText("Escolha seu username")).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: "Escolha seu username" }),
+    ).toBeVisible();
   }
 });
 
@@ -156,7 +158,9 @@ test("a username that exists in another capitalisation is refused", async ({
   await other.getByPlaceholder("Username").fill(name.toLowerCase());
   await expect(other.getByText("Esse username já existe")).toBeVisible();
   await other.getByRole("button", { name: "Continuar" }).click();
-  await expect(other.getByText("Escolha seu username")).toBeVisible();
+  await expect(
+    other.getByRole("heading", { name: "Escolha seu username" }),
+  ).toBeVisible();
   await expect(other.getByText("Esse username já existe")).toBeVisible();
 });
 
