@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 import { ArrowLeft, ArrowClockwise } from "@phosphor-icons/react";
+import { useT } from "@/i18n/provider";
 
 /** The end of every final screen: the host restarts the room, everyone can leave. */
 export function PlayAgain({
@@ -10,6 +11,7 @@ export function PlayAgain({
   isHost: boolean;
   onPlayAgain: () => void;
 }) {
+  const t = useT();
   return (
     <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
       {isHost ? (
@@ -17,19 +19,19 @@ export function PlayAgain({
           onClick={onPlayAgain}
           className="press flex-[1_1_14rem] max-w-sm min-h-16 px-6 flex items-center justify-between gap-3 bg-brand text-white hover:bg-brand-dark font-display font-extrabold text-2xl sm:text-[1.625rem]"
         >
-          Jogar de novo
+          {t.score.playAgain}
           <ArrowClockwise aria-hidden="true" weight="bold" size={28} />
         </button>
       ) : (
         <p className="flex-[1_1_14rem] max-w-sm px-4 py-3 bg-paper-deep font-semibold">
-          O host pode começar outra partida com a mesma turma.
+          {t.score.hostCanRestart}
         </p>
       )}
       <Link
         href="/"
         className="min-h-16 px-2 flex items-center font-semibold text-[1.0625rem] underline hover:text-brand"
       >
-        Sair da sala
+        {t.lobby.leave}
       </Link>
     </div>
   );
@@ -43,11 +45,12 @@ export function FinalHeader({
   title: string;
   detail: string;
 }) {
+  const t = useT();
   return (
     <header className="flex flex-wrap items-center justify-between gap-4">
       <Link
         href="/"
-        aria-label="Sair da sala"
+        aria-label={t.lobby.leave}
         className="tag press w-12 h-12 sm:w-15 sm:h-15 grid place-items-center text-brand"
       >
         <ArrowLeft aria-hidden="true" weight="bold" size={30} />

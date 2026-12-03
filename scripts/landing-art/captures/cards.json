@@ -3,48 +3,96 @@
     "text": "gato astronauta",
     "alt": "Rodada 1: “gato astronauta”, de Caio e Bia"
   },
+  "card-party-1-en": {
+    "text": "astronaut cat",
+    "alt": "Round 1: “astronaut cat”, by Caio and Bia"
+  },
   "card-split-1": {
     "text": "pirata com pernas de galinha",
     "alt": "Monstrinho: “pirata com pernas de galinha”, de Bia e Léo"
+  },
+  "card-split-1-en": {
+    "text": "pirate with chicken legs",
+    "alt": "Monster Mash: “pirate with chicken legs”, by Bia and Léo"
   },
   "card-party-2": {
     "text": "pizza com pernas",
     "alt": "Rodada 2: “pizza com pernas”, de Ana e Duda"
   },
+  "card-party-2-en": {
+    "text": "pizza with legs",
+    "alt": "Round 2: “pizza with legs”, by Ana and Duda"
+  },
   "card-face-1": {
     "text": "sujeito de nariz de palhaço",
     "alt": "Caricatura a dois: “sujeito de nariz de palhaço”, de Bia e Léo"
+  },
+  "card-face-1-en": {
+    "text": "guy with a clown nose",
+    "alt": "Face Off: “guy with a clown nose”, by Bia and Léo"
   },
   "card-party-3": {
     "text": "dinossauro de patins",
     "alt": "Rodada 3: “dinossauro de patins”, de Léo e Rafa"
   },
+  "card-party-3-en": {
+    "text": "dinosaur on roller skates",
+    "alt": "Round 3: “dinosaur on roller skates”, by Léo and Rafa"
+  },
   "card-split-2": {
     "text": "robô com cauda de sereia",
     "alt": "Monstrinho: “robô com cauda de sereia”, de Bia e Léo"
+  },
+  "card-split-2-en": {
+    "text": "robot with a mermaid tail",
+    "alt": "Monster Mash: “robot with a mermaid tail”, by Bia and Léo"
   },
   "card-party-4": {
     "text": "polvo garçom",
     "alt": "Rodada 1: “polvo garçom”, de Bia e Rafa"
   },
+  "card-party-4-en": {
+    "text": "octopus waiter",
+    "alt": "Round 1: “octopus waiter”, by Bia and Rafa"
+  },
   "card-face-2": {
     "text": "monstro de um olho só",
     "alt": "Caricatura a dois: “monstro de um olho só”, de Bia e Léo"
+  },
+  "card-face-2-en": {
+    "text": "one-eyed monster",
+    "alt": "Face Off: “one-eyed monster”, by Bia and Léo"
   },
   "card-party-5": {
     "text": "tubarão de bicicleta",
     "alt": "Rodada 2: “tubarão de bicicleta”, de Caio e Duda"
   },
+  "card-party-5-en": {
+    "text": "shark on a bike",
+    "alt": "Round 2: “shark on a bike”, by Caio and Duda"
+  },
   "card-split-6": {
     "text": "urso de suéter com foguete",
     "alt": "Monstrinho: “urso de suéter com foguete”, de Bia e Léo"
+  },
+  "card-split-6-en": {
+    "text": "bear in a sweater with a rocket",
+    "alt": "Monster Mash: “bear in a sweater with a rocket”, by Bia and Léo"
   },
   "card-party-6": {
     "text": "cacto cabeleireiro",
     "alt": "Rodada 3: “cacto cabeleireiro”, de Léo e Ana"
   },
+  "card-party-6-en": {
+    "text": "cactus hairdresser",
+    "alt": "Round 3: “cactus hairdresser”, by Léo and Ana"
+  },
   "card-face-4": {
     "text": "diva de cabelão",
     "alt": "Caricatura a dois: “diva de cabelão”, de Bia e Léo"
+  },
+  "card-face-4-en": {
+    "text": "diva with big hair",
+    "alt": "Face Off: “diva with big hair”, by Bia and Léo"
   }
 }

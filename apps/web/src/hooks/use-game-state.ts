@@ -18,7 +18,23 @@ import type {
   SeamRoundResults,
   SeamFinalResults,
   StripFrameOut,
+  ErrorCode,
+  Locale,
+  MessageParams,
+  NoticeCode,
 } from "@/types/game";
+
+/** Why something failed: a server code, or one of the page's own. Worded by `i18n`. */
+export interface GameError {
+  code: ErrorCode | "session-expired" | "session-replaced";
+  params?: MessageParams;
+}
+
+/** Why the game ended early, worded by `i18n`. */
+export interface GameNotice {
+  code: NoticeCode;
+  params?: MessageParams;
+}
 
 interface PairAssignment {
   pairId: string;
@@ -86,8 +102,8 @@ interface GameState {
   seamReceived: string[];
   /** Live frames of the current round, keyed "strip:playerId". */
   stripFrames: Record<string, string>;
-  error: string | null;
-  notice: string | null;
+  error: GameError | null;
+  notice: GameNotice | null;
   /** Keys of this room's drawings that are in the gallery. */
   savedDrawings: string[];
   /** Why the last attempt to save a drawing failed, by key. */
@@ -190,7 +206,7 @@ export function useGameState() {
           }
           setState((s) => ({
             ...s,
-            // Back in the lobby ("Jogar de novo"): nothing of the last game stays.
+            // Back in the lobby ("Play again"): nothing of the last game stays.
             ...(data.state.phase === "lobby" ? PER_GAME : {}),
             roomState: data.state,
             savedDrawings: data.state.savedDrawings ?? [],
@@ -216,7 +232,7 @@ export function useGameState() {
               ? {
                   roomState: null,
                   sessionLost: true,
-                  error: "Você foi desconectado e sua vaga na sala expirou.",
+                  error: { code: "session-expired" },
                 }
               : {}),
           }));
@@ -237,7 +253,7 @@ export function useGameState() {
             ...s,
             roomState: null,
             sessionLost: true,
-            error: "Esta sala foi aberta em outra aba.",
+            error: { code: "session-replaced" },
           }));
           break;
 
@@ -374,7 +390,10 @@ export function useGameState() {
           break;
 
         case "error":
-          setState((s) => ({ ...s, error: data.message }));
+          setState((s) => ({
+            ...s,
+            error: { code: data.code, params: data.params },
+          }));
           break;
 
         case "drawing-saved":
@@ -396,7 +415,10 @@ export function useGameState() {
           break;
 
         case "notice":
-          setState((s) => ({ ...s, notice: data.message }));
+          setState((s) => ({
+            ...s,
+            notice: { code: data.code, params: data.params },
+          }));
           break;
 
         case "split-round-start":
@@ -532,6 +554,7 @@ export function useGameState() {
       skinTone?: string,
       accessToken?: string,
       visibility?: "public" | "private",
+      locale?: Locale,
     ) => {
       send({
         type: "create-room",
@@ -543,6 +566,7 @@ export function useGameState() {
         skinTone,
         accessToken,
         visibility,
+        locale,
       });
     },
     [],

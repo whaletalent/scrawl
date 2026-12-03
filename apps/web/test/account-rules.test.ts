@@ -18,20 +18,20 @@ test("username rules", () => {
     "aná",
     "",
   ])
-    assert.equal(typeof validateUsername(bad), "string");
+    assert.ok(validateUsername(bad)?.startsWith("username-"), bad);
 });
 
 test("password rules", () => {
   assert.equal(validatePassword("12345678", "12345678"), null);
-  assert.match(validatePassword("1234567", "1234567")!, /8/);
-  assert.equal(typeof validatePassword("12345678", "12345679"), "string");
+  assert.equal(validatePassword("1234567", "1234567"), "password-short");
+  assert.equal(validatePassword("12345678", "12345679"), "password-mismatch");
 });
 
 test("e-mail shape", () => {
   for (const ok of ["ana@example.com", " Ana.B+x@mail.example.org "])
     assert.equal(validateEmail(ok), null);
   for (const bad of ["", "ana", "ana@", "@x.com", "ana@x", "a b@x.com"])
-    assert.equal(typeof validateEmail(bad), "string");
+    assert.equal(validateEmail(bad), "email-invalid");
 });
 
 test("only avatars stored in this project, in the account's own folder, are shown", () => {

@@ -23,10 +23,3 @@ export function storeRoomOptions(o: RoomOptions) {
   sessionStorage.setItem("scrawl-skinTone", o.skinTone);
   sessionStorage.setItem("scrawl-visibility", o.visibility);
 }
-
-export const CREATE_LABEL: Record<GameMode, string> = {
-  party: "Criar Racha-tema",
-  "split-body": "Criar Monstrinho",
-  "face-builder": "Criar Caricatura a dois",
-  seam: "Criar Emenda",
-};

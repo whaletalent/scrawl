@@ -3,6 +3,7 @@ import { PARTY_DESIGNS } from "../art/party";
 import {
   compose,
   enter,
+  inLocale,
   record,
   roomCode,
   savePng,
@@ -52,8 +53,20 @@ async function join(browser: Browser, names: string[], rounds: number) {
     await roomCode(p);
     players.push(p);
   }
-  await host.page.getByText(`Jogadores (${names.length}/10)`).waitFor();
+  await host.page
+    .getByText(
+      new RegExp(`^(Jogadores|Players) \\(${names.length}/10\\)$`),
+    )
+    .waitFor();
   return players;
+}
+
+/** Just the lobby screen, with the six players in it, in the run's language. */
+export async function runLobby(browser: Browser) {
+  const players = await join(browser, NAMES, 1);
+  await players[0].page.waitForTimeout(500);
+  await screenshot(players[0].page, inLocale("screen-lobby.png"));
+  for (const p of players) await p.page.context().close();
 }
 
 /** One player's half of the round's drawing, then "Enviar Desenho". */

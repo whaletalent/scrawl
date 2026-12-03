@@ -17,6 +17,30 @@ export type Phase =
 
 export type GameMode = "party" | "split-body" | "face-builder" | "seam";
 
+/** The UI languages (mirrors the server's `Locale`). */
+export type Locale = "en" | "pt-BR";
+
+/**
+ * Why the server refused something. The server sends codes, never UI text:
+ * `i18n` words them in the player's language. Mirrors the server's types.ts.
+ */
+export type ErrorCode =
+  | "invalid-message"
+  | "room-unavailable"
+  | "only-host-can-start"
+  | "needs-exactly-two"
+  | "needs-at-least"
+  | "only-host-can-play-again"
+  | "game-not-over";
+
+/** Why a running game ended early. */
+export type NoticeCode = "partner-left" | "not-enough-players" | "others-left";
+
+export interface MessageParams {
+  mode?: GameMode;
+  min?: number;
+}
+
 export type SilhouetteId =
   "man" | "woman" | "child" | "robot" | "alien" | "superhero";
 
@@ -190,6 +214,8 @@ export type ClientMessage =
       accessToken?: string;
       /** Defaults to private. "public" is honoured only for a logged-in host. */
       visibility?: "public" | "private";
+      /** The host's UI language: the language of the sample theme. */
+      locale?: Locale;
     }
   | { type: "save-drawing"; drawing: DrawingRef; imageDataUrl: string }
   | { type: "watch-rooms" }
@@ -234,11 +260,11 @@ export type ServerMessage =
       /** Kept strip frames, partner's and own. */
       frames?: StripFrameOut[];
     }
-  | { type: "error"; message: string }
+  | { type: "error"; code: ErrorCode; params?: MessageParams }
   | { type: "phase-change"; phase: Phase; phaseEndsAt: number; round: number }
   | { type: "player-joined"; player: Player }
   | { type: "player-left"; playerId: string; hostId?: string }
-  | { type: "notice"; message: string }
+  | { type: "notice"; code: NoticeCode; params?: MessageParams }
   | { type: "theme-submitted"; theme: Theme }
   | { type: "theme-votes-update"; themes: Theme[] }
   /** One of the two drawings of this player's picture reached the server. */

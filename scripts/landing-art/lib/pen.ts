@@ -19,6 +19,25 @@ import {
   zigzag,
   type Pt,
 } from "./paths";
+import { LOCALE } from "./game";
+
+/** The toolbar's button titles in the tabs' language (apps/web/src/i18n). */
+const TITLE =
+  LOCALE === "en"
+    ? {
+        fill: "Fill",
+        undo: "Undo (Ctrl+Z)",
+        Linha: "Line",
+        Retângulo: "Rectangle",
+        Círculo: "Circle",
+      }
+    : {
+        fill: "Balde",
+        undo: "Desfazer (Ctrl+Z)",
+        Linha: "Linha",
+        Retângulo: "Retângulo",
+        Círculo: "Círculo",
+      };
 
 /** The toolbar's palette, in the order the colour buttons appear. */
 export const INK = {
@@ -64,6 +83,8 @@ const AREAS: Record<Side, { x: number; y: number; w: number; h: number }> = {
 export interface PenOptions {
   /** Party: this player's zone and the middle strip; Split Body: their half. */
   side?: Side;
+  /** Any other paper (Emenda): the box the strokes stay in, in logical pixels. */
+  area?: { x: number; y: number; w: number; h: number };
   /** Face Builder: strokes are limited to the region chosen with `region()`. */
   face?: boolean;
   seed: number;
@@ -87,7 +108,7 @@ export class Pen {
     private readonly opts: PenOptions,
   ) {
     this.rand = rng(opts.seed);
-    const area = opts.side ? AREAS[opts.side] : null;
+    const area = opts.area ?? (opts.side ? AREAS[opts.side] : null);
     this.inside = area
       ? (x, y) =>
           x > area.x + 1 &&
@@ -223,7 +244,7 @@ export class Pen {
 
     this.leaks.push(`${color} at ${x},${y} painted ${painted}px`);
     if (this.opts.face) {
-      await this.page.getByTitle("Desfazer (Ctrl+Z)").click();
+      await this.page.getByTitle(TITLE.undo).click();
       return;
     }
     const hex =
@@ -249,7 +270,7 @@ export class Pen {
     to: Pt,
   ) {
     await this.ink(color, size);
-    await this.page.getByTitle(kind).click();
+    await this.page.getByTitle(TITLE[kind]).click();
     this.tool = "fill"; // anything but "brush": the next ink() re-selects it
     const at = await this.toPage();
     await this.page.mouse.move(...at(from));

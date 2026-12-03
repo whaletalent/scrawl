@@ -3,10 +3,11 @@ import Link from "next/link";
 import { useState } from "react";
 import { ArrowLeft, ArrowRight, LinkSimple } from "@phosphor-icons/react";
 import type { FaceTemplateOption, Player, GameMode } from "@/types/game";
-import { FACE_TEMPLATE_LABELS } from "@/components/face-templates";
 import { roomUrl } from "@/lib/routes";
 import { Avatar } from "@/components/account/avatar";
 import { art, type ArtName } from "@/components/brand/art";
+import { LanguageSwitcher } from "@/components/brand/language-switcher";
+import { useT } from "@/i18n/provider";
 
 interface LobbyProps {
   roomCode: string;
@@ -21,14 +22,11 @@ interface LobbyProps {
   error: string | null;
 }
 
-const MODE: Record<GameMode, { label: string; toy: ArtName }> = {
-  party: { label: "Modo Racha-tema", toy: "mode-party" },
-  "split-body": { label: "Modo Monstrinho", toy: "mode-split-body" },
-  "face-builder": {
-    label: "Modo Caricatura a dois",
-    toy: "mode-face-builder",
-  },
-  seam: { label: "Modo Emenda", toy: "mode-seam" },
+const TOY: Record<GameMode, ArtName> = {
+  party: "mode-party",
+  "split-body": "mode-split-body",
+  "face-builder": "mode-face-builder",
+  seam: "mode-seam",
 };
 
 /** The waiting room: the invite on a taped note, who has arrived on a sheet. */
@@ -44,6 +42,7 @@ export function Lobby({
   onStart,
   error,
 }: LobbyProps) {
+  const t = useT();
   const [copied, setCopied] = useState(false);
   const isSplitBody = gameMode === "split-body";
   const isFaceBuilder = gameMode === "face-builder";
@@ -63,49 +62,48 @@ export function Lobby({
       <header className="flex flex-wrap items-center justify-between gap-4">
         <Link
           href="/"
-          aria-label="Sair da sala"
+          aria-label={t.lobby.leave}
           className="tag press w-12 h-12 sm:w-15 sm:h-15 grid place-items-center text-brand"
         >
           <ArrowLeft aria-hidden="true" weight="bold" size={30} />
         </Link>
         <span className="tag min-h-13 sm:min-h-15 pl-3 pr-5 flex items-center gap-2.5 font-display font-extrabold text-xl sm:text-2xl">
           <img
-            src={art(MODE[gameMode].toy)}
+            src={art(TOY[gameMode])}
             alt=""
             className="w-10 h-10 object-contain"
           />
-          {MODE[gameMode].label}
+          {t.lobby.mode(t.modes[gameMode].name)}
         </span>
-        {isPublic ? (
-          <span className="tag min-h-11 px-4 flex items-center bg-mint font-semibold">
-            Sala pública
-          </span>
-        ) : (
-          <span aria-hidden="true" className="hidden sm:block w-15" />
-        )}
+        <div className="flex flex-wrap items-center gap-3">
+          {isPublic && (
+            <span className="tag min-h-11 px-4 flex items-center bg-mint font-semibold">
+              {t.lobby.publicRoom}
+            </span>
+          )}
+          <LanguageSwitcher />
+        </div>
       </header>
 
       <div className="flex flex-wrap items-start justify-center gap-8">
         <section className="taped shadow-hard-lg -rotate-1 flex-[1_1_21rem] max-w-[30rem] min-w-0 flex flex-col gap-4 bg-amber px-6 sm:px-8 pt-11 pb-8">
           <h1 className="font-sans font-semibold text-lg tracking-normal">
-            Código da sala
+            {t.lobby.roomCode}
           </h1>
           <p className="font-display font-extrabold text-6xl sm:text-8xl leading-none tracking-widest">
             {roomCode}
           </p>
-          <p className="text-lg leading-snug">
-            Mande o link ou dite o código. Quem entrar aparece na lista.
-          </p>
+          <p className="text-lg leading-snug">{t.lobby.inviteHint}</p>
           {isFaceBuilder && faceTemplate && (
             <p className="font-semibold">
-              Moldura: {FACE_TEMPLATE_LABELS[faceTemplate]}
+              {t.lobby.frame(t.faceTemplates[faceTemplate])}
             </p>
           )}
           <button
             onClick={copy}
             className="press min-h-15 px-6 flex items-center justify-between gap-3 bg-ink text-paper font-display font-extrabold text-lg sm:text-2xl text-left"
           >
-            {copied ? "Link copiado" : "Copiar link de convite"}
+            {copied ? t.lobby.copied : t.lobby.copyInvite}
             <LinkSimple aria-hidden="true" weight="bold" size={26} />
           </button>
         </section>
@@ -113,12 +111,12 @@ export function Lobby({
         <section className="sheet flex-[999_1_28rem] max-w-3xl min-w-0 flex flex-col gap-6 p-6 sm:p-12">
           <div className="flex flex-wrap items-baseline justify-between gap-2 pr-10">
             <h2 className="text-3xl sm:text-5xl leading-none">
-              Quem já chegou
+              {t.lobby.whoArrived}
             </h2>
             <p className="text-lg text-muted">
-              Jogadores ({players.length}/{maxPlayers})
+              {t.lobby.count(players.length, maxPlayers)}
               {players.length < minPlayers &&
-                ` — ${isTwoPlayerMode ? "precisa de exatamente 2" : `mínimo de ${minPlayers}`}`}
+                ` — ${isTwoPlayerMode ? t.lobby.needsExactlyTwo : t.lobby.minimum(minPlayers)}`}
             </p>
           </div>
 
@@ -136,17 +134,17 @@ export function Lobby({
               >
                 <span className="min-w-0 font-display font-bold text-xl sm:text-2xl flex flex-wrap items-center gap-x-3.5">
                   <Avatar url={p.avatarUrl} name={p.nickname} size={44} />
-                  {p.nickname} {p.id === playerId && "(você)"}
+                  {p.nickname} {p.id === playerId && t.common.youSuffix}
                   {p.connected === false && (
                     <span className="font-sans font-semibold text-base text-muted">
                       {" "}
-                      (reconectando...)
+                      {t.common.reconnecting}
                     </span>
                   )}
                 </span>
                 {p.isHost && (
                   <span className="font-semibold bg-ink text-paper px-2.5 py-0.5">
-                    Host
+                    {t.common.host}
                   </span>
                 )}
               </li>
@@ -164,21 +162,17 @@ export function Lobby({
               }`}
             >
               {players.length < minPlayers
-                ? `Esperando jogadores (${players.length}/${minPlayers})...`
-                : isFaceBuilder
-                  ? "Começar Caricatura a dois"
-                  : isSplitBody
-                    ? "Começar Monstrinho"
-                    : isSeam
-                      ? "Começar Emenda"
-                      : "Começar jogo"}
+                ? t.lobby.waitingFor(players.length, minPlayers)
+                : gameMode === "party"
+                  ? t.lobby.startGame
+                  : t.modes[gameMode].start}
               {canStart && (
                 <ArrowRight aria-hidden="true" weight="bold" size={30} />
               )}
             </button>
           ) : (
             <p className="px-4 py-4 bg-paper-deep font-display font-bold text-xl">
-              Esperando o host começar...
+              {t.lobby.waitingHost}
             </p>
           )}
 

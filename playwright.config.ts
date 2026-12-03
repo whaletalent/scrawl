@@ -26,7 +26,15 @@ export default defineConfig({
     baseURL: `http://localhost:${WEB_PORT}`,
     trace: "retain-on-failure",
   },
-  projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
+  // The suite reads the UI in Brazilian Portuguese: pinned here, so it never
+  // depends on the machine's language. e2e/i18n.spec.ts covers English,
+  // detection and the switcher.
+  projects: [
+    {
+      name: "chromium",
+      use: { ...devices["Desktop Chrome"], locale: "pt-BR" },
+    },
+  ],
   webServer: [
     {
       command: "npx tsx apps/ws-server/test/fake-supabase.ts",

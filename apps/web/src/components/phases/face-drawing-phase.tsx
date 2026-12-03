@@ -7,6 +7,7 @@ import {
 } from "@/components/canvas/face-canvas";
 import { FACE_REGIONS, getRegionDef } from "@/lib/face-regions";
 import type { FaceRegionId, FaceTemplateId } from "@/types/game";
+import { useT } from "@/i18n/provider";
 
 interface FaceDrawingPhaseProps {
   round: number;
@@ -43,6 +44,7 @@ export function FaceDrawingPhase({
   me,
   partner,
 }: FaceDrawingPhaseProps) {
+  const t = useT();
   const canvasRef = useRef<FaceCanvasHandle>(null);
   const [submitted, setSubmitted] = useState(initialSubmitted ?? false);
 
@@ -64,14 +66,14 @@ export function FaceDrawingPhase({
 
   const theirs = FACE_REGIONS.filter(
     (r) => r.id !== "whole" && !regions.includes(r.id as FaceRegionId),
-  ).map((r) => r.label.toLowerCase());
+  ).map((r) => t.faceRegions[r.id as FaceRegionId].toLowerCase());
 
   return (
     <div className="flex flex-col items-center gap-5 w-full">
       <DrawingHeader
         round={round}
         totalRounds={totalRounds}
-        title="Monte o rosto!"
+        title={t.face.title}
         endsAt={endsAt}
       />
 
@@ -87,8 +89,8 @@ export function FaceDrawingPhase({
           ...me,
           part: (
             <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-              Você desenha:
-              <ul aria-label="Suas partes do rosto" className="contents">
+              {t.face.youDraw}
+              <ul aria-label={t.face.yourParts} className="contents">
                 {regions.map((id) => (
                   <li
                     key={id}
@@ -97,7 +99,7 @@ export function FaceDrawingPhase({
                       backgroundColor: getRegionDef(id).color + "33",
                     }}
                   >
-                    {getRegionDef(id).label}
+                    {t.faceRegions[id]}
                   </li>
                 ))}
               </ul>
@@ -114,7 +116,7 @@ export function FaceDrawingPhase({
         submitted={submitted}
         timeUp={timeUp}
         mineReceived={mineReceived}
-        waiting="Desenho enviado! Esperando parceiro..."
+        waiting={t.drawing.waitingPartner}
         onSubmit={doSubmit}
       />
     </div>

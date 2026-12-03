@@ -9,9 +9,9 @@ interface Rect {
   height: number;
 }
 
+/** A region of the face. Its name is in the dictionary (`t.faceRegions`). */
 export interface FaceRegionDef {
   id: FaceRegionId | "whole";
-  label: string;
   color: string;
   rects: Rect[];
   isHairRegion?: boolean;
@@ -20,14 +20,12 @@ export interface FaceRegionDef {
 export const FACE_REGIONS: FaceRegionDef[] = [
   {
     id: "hair",
-    label: "Cabelo",
     color: "#8b5cf6",
     rects: [],
     isHairRegion: true,
   },
   {
     id: "ears",
-    label: "Orelhas",
     color: "#3b82f6",
     rects: [
       { x: 165, y: 200, width: 50, height: 120 },
@@ -36,25 +34,21 @@ export const FACE_REGIONS: FaceRegionDef[] = [
   },
   {
     id: "eyes",
-    label: "Olhos",
     color: "#22c55e",
     rects: [{ x: 215, y: 200, width: 370, height: 80 }],
   },
   {
     id: "nose",
-    label: "Nariz",
     color: "#f97316",
     rects: [{ x: 320, y: 280, width: 160, height: 100 }],
   },
   {
     id: "mouth",
-    label: "Boca",
     color: "#ef4444",
     rects: [{ x: 270, y: 380, width: 260, height: 90 }],
   },
   {
     id: "shoulders",
-    label: "Ombros",
     color: "#eab308",
     rects: [{ x: 120, y: 520, width: 560, height: 70 }],
   },
@@ -88,7 +82,6 @@ export function isPointInRegion(
 /** The entire canvas as one region — the avatar editor's free mode. */
 export const WHOLE_CANVAS: FaceRegionDef = {
   id: "whole",
-  label: "",
   color: "",
   rects: [{ x: 0, y: 0, width: 800, height: 600 }],
 };

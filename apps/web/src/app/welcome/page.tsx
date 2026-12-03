@@ -5,19 +5,17 @@ import { ArrowRight } from "@phosphor-icons/react";
 import { AccountPage } from "@/components/account/account-page";
 import { AvatarEditor } from "@/components/account/avatar-editor";
 import { signOutHere } from "@/components/account/account-menu";
-import {
-  accountErrorMessage,
-  createProfile,
-  isUsernameTaken,
-} from "@/lib/account";
-import { validateUsername } from "@/lib/account-rules";
+import { createProfile, isUsernameTaken } from "@/lib/account";
+import { validateUsername, type RuleProblem } from "@/lib/account-rules";
+import { useT } from "@/i18n/provider";
 
 /** Onboarding: every new account picks a username, then draws its avatar. */
 export default function WelcomePage() {
+  const t = useT();
   const router = useRouter();
   const [username, setUsername] = useState("");
   const [step, setStep] = useState<"username" | "avatar">("username");
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<RuleProblem | null>(null);
   const [taken, setTaken] = useState(false);
   const editor = useRef<HTMLDivElement>(null);
 
@@ -63,7 +61,7 @@ export default function WelcomePage() {
     <AccountPage
       for="needs-profile"
       title={
-        step === "username" ? "Escolha seu username" : "Desenhe seu avatar"
+        step === "username" ? t.welcome.usernameTitle : t.welcome.avatarTitle
       }
       wide={step === "avatar"}
     >
@@ -75,10 +73,7 @@ export default function WelcomePage() {
             className={`w-full flex-col gap-4 ${step === "username" ? "flex" : "hidden"}`}
             noValidate
           >
-            <p className="text-lg leading-normal">
-              É o nome que os outros jogadores vão ver nas salas e nos desenhos
-              da galeria. Não dá para trocar depois.
-            </p>
+            <p className="text-lg leading-normal">{t.welcome.usernameText}</p>
             <input
               type="text"
               placeholder="Username"
@@ -97,12 +92,12 @@ export default function WelcomePage() {
               type="submit"
               className="press min-h-15 px-7 flex items-center justify-between gap-4 bg-brand text-white hover:bg-brand-dark font-display font-extrabold text-2xl"
             >
-              Continuar
+              {t.welcome.continue}
               <ArrowRight aria-hidden="true" weight="bold" size={28} />
             </button>
             {(error || taken) && (
               <p className="text-red-600 font-semibold">
-                {error ?? accountErrorMessage("username-taken")}
+                {t.account.errors[error ?? "username-taken"]}
               </p>
             )}
           </form>
@@ -112,11 +107,10 @@ export default function WelcomePage() {
             className={`w-full flex-col items-start gap-5 ${step === "avatar" ? "flex" : "hidden"}`}
           >
             <p className="text-lg leading-normal">
-              Vai ser a sua foto, <strong>{username}</strong>. Desenhe por cima
-              do rosto como quiser.
+              {t.welcome.avatarText(username)}
             </p>
             <AvatarEditor
-              saveLabel="Criar conta"
+              saveLabel={t.account.signUp}
               onSave={async (png) => {
                 const failed = await createProfile(username, png);
                 if (failed === "username-taken") {
@@ -124,7 +118,7 @@ export default function WelcomePage() {
                   setStep("username");
                   return null;
                 }
-                if (failed) return accountErrorMessage(failed);
+                if (failed) return t.account.errors[failed];
                 await refresh();
                 router.replace("/");
                 return null;
@@ -134,7 +128,7 @@ export default function WelcomePage() {
               onClick={() => setStep("username")}
               className="min-h-11 font-semibold underline"
             >
-              Trocar username
+              {t.welcome.changeUsername}
             </button>
           </div>
 
@@ -142,7 +136,7 @@ export default function WelcomePage() {
             onClick={signOutHere}
             className="min-h-11 text-muted underline"
           >
-            Sair
+            {t.account.signOut}
           </button>
         </>
       )}

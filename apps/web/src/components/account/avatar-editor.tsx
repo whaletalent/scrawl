@@ -5,9 +5,10 @@ import {
   FaceCanvas,
   type FaceCanvasHandle,
 } from "@/components/canvas/face-canvas";
-import { FACE_TEMPLATE_LABELS, SKIN_TONES } from "@/components/face-templates";
+import { SKIN_TONES } from "@/components/face-templates";
 import { composeAvatar } from "@/lib/avatar";
 import type { FaceTemplateId } from "@/types/game";
+import { useT } from "@/i18n/provider";
 
 const TEMPLATES: FaceTemplateId[] = [
   "masculine",
@@ -25,6 +26,7 @@ interface AvatarEditorProps {
 
 /** The Face Builder canvas used freely: pick a face, draw anywhere, no timer. */
 export function AvatarEditor({ onSave, saveLabel }: AvatarEditorProps) {
+  const t = useT();
   const canvasRef = useRef<FaceCanvasHandle>(null);
   const [faceTemplate, setFaceTemplate] = useState<FaceTemplateId>("masculine");
   const [skinTone, setSkinTone] = useState<string>(SKIN_TONES[0].color);
@@ -40,7 +42,7 @@ export function AvatarEditor({ onSave, saveLabel }: AvatarEditorProps) {
       const png = await composeAvatar(drawing, faceTemplate, skinTone);
       setError(await onSave(png));
     } catch {
-      setError("Não deu para salvar o avatar. Tente de novo.");
+      setError(t.account.avatarFailed);
     }
     setSaving(false);
   }
@@ -48,7 +50,11 @@ export function AvatarEditor({ onSave, saveLabel }: AvatarEditorProps) {
   return (
     <div className="flex flex-col items-start gap-5 w-full">
       <div className="flex flex-wrap items-center gap-x-8 gap-y-4">
-        <div className="flex flex-wrap gap-2" role="group" aria-label="Rosto">
+        <div
+          className="flex flex-wrap gap-2"
+          role="group"
+          aria-label={t.account.face}
+        >
           {TEMPLATES.map((id) => (
             <button
               key={id}
@@ -58,21 +64,21 @@ export function AvatarEditor({ onSave, saveLabel }: AvatarEditorProps) {
                 faceTemplate === id ? "bg-amber" : "bg-paper hover:bg-soft"
               }`}
             >
-              {FACE_TEMPLATE_LABELS[id]}
+              {t.faceTemplates[id]}
             </button>
           ))}
         </div>
         <div
           className="flex flex-wrap gap-2"
           role="group"
-          aria-label="Tom de pele"
+          aria-label={t.options.skinTone}
         >
           {SKIN_TONES.map((tone) => (
             <button
               key={tone.id}
               onClick={() => setSkinTone(tone.color)}
-              title={tone.label}
-              aria-label={tone.label}
+              title={t.skinTones[tone.id]}
+              aria-label={t.skinTones[tone.id]}
               aria-pressed={skinTone === tone.color}
               className={`w-11 h-11 rounded-full border-[3px] border-paper ${
                 skinTone === tone.color
@@ -99,7 +105,7 @@ export function AvatarEditor({ onSave, saveLabel }: AvatarEditorProps) {
         disabled={saving}
         className="press w-full max-w-md min-h-17 px-7 flex items-center justify-between gap-4 bg-brand text-white hover:bg-brand-dark disabled:bg-soft disabled:text-faint font-display font-extrabold text-2xl sm:text-3xl"
       >
-        {saving ? "Salvando..." : saveLabel}
+        {saving ? t.gallery.saving : saveLabel}
         <Check aria-hidden="true" weight="bold" size={30} />
       </button>
       {error && <p className="text-red-600 font-semibold">{error}</p>}

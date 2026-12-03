@@ -19,6 +19,33 @@ export type Phase =
 
 export type GameMode = "party" | "split-body" | "face-builder" | "seam";
 
+/** The UI languages. The host's one picks the text the server writes itself (a sample theme). */
+export const LOCALES = ["en", "pt-BR"] as const;
+export type Locale = (typeof LOCALES)[number];
+
+/**
+ * Why the server refused something (`error` message). The client turns the
+ * code (and its params) into text in the player's language; the server never
+ * sends UI copy.
+ */
+export type ErrorCode =
+  | "invalid-message"
+  | "room-unavailable"
+  | "only-host-can-start"
+  | "needs-exactly-two"
+  | "needs-at-least"
+  | "only-host-can-play-again"
+  | "game-not-over";
+
+/** Why a running game ended early (`notice` message). */
+export type NoticeCode = "partner-left" | "not-enough-players" | "others-left";
+
+/** Values a code's text is filled with, e.g. the mode and the minimum player count. */
+export interface MessageParams {
+  mode?: GameMode;
+  min?: number;
+}
+
 export const SILHOUETTE_IDS = [
   "man",
   "woman",
@@ -180,8 +207,10 @@ export interface Room {
   collecting: boolean;
   /** Live strips: the latest frame per drawing group, keyed "groupId:strip:member". Cleared every round. */
   stripFrames: Map<string, string>;
-  /** Counts the games played in this room ("Jogar de novo"); a save still in flight from an older game is not announced. */
+  /** Counts the games played in this room ("Play again"); a save still in flight from an older game is not announced. */
   game: number;
+  /** The host's language at creation: the language of the text the server writes (the sample theme). */
+  locale: Locale;
 }
 
 /** Points at one finished drawing of a room. `pairId` in party mode only. */
@@ -221,6 +250,8 @@ export type ClientMessage =
       accessToken?: string;
       /** Defaults to private. "public" is honoured only for a logged-in host. */
       visibility?: "public" | "private";
+      /** The host's UI language; anything else means English. */
+      locale?: Locale;
     }
   | { type: "save-drawing"; drawing: DrawingRef; imageDataUrl: string }
   | { type: "watch-rooms" }

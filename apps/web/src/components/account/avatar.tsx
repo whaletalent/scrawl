@@ -1,3 +1,6 @@
+"use client";
+import { useT } from "@/i18n/provider";
+
 interface AvatarProps {
   /** Missing for guests, who get a circle with their initial instead. */
   url?: string | null;
@@ -7,12 +10,13 @@ interface AvatarProps {
 }
 
 export function Avatar({ url, name, size = 32 }: AvatarProps) {
+  const t = useT();
   const style = { width: size, height: size };
   if (url)
     return (
       <img
         src={url}
-        alt={`Avatar de ${name}`}
+        alt={t.account.avatarOf(name)}
         style={style}
         className="rounded-full bg-white object-cover shrink-0"
       />

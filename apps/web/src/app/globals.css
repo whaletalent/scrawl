@@ -146,3 +146,9 @@
     }
   }
 }
+
+/* A non-English page waits, hidden, until React has rendered it in its
+   language (i18n/locales.ts sets the class before the first paint). */
+html.i18n-wait body {
+  visibility: hidden;
+}

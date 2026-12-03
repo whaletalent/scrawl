@@ -12,6 +12,7 @@ import {
   type Icon,
 } from "@phosphor-icons/react";
 import type { CanvasTool, ToolType } from "@/hooks/use-canvas";
+import { useT } from "@/i18n/provider";
 
 const COLORS = [
   "#000000",
@@ -30,13 +31,14 @@ const COLORS = [
 
 const SIZES = [2, 4, 8, 16];
 
-const TOOLS: { type: ToolType; label: string; icon: Icon }[] = [
-  { type: "brush", label: "Pincel", icon: PaintBrush },
-  { type: "eraser", label: "Borracha", icon: Eraser },
-  { type: "fill", label: "Balde", icon: PaintBucket },
-  { type: "line", label: "Linha", icon: LineSegment },
-  { type: "rectangle", label: "Retângulo", icon: Rectangle },
-  { type: "circle", label: "Círculo", icon: Circle },
+/** Their names are in the dictionary (`t.canvas.tools`). */
+const TOOLS: { type: ToolType; icon: Icon }[] = [
+  { type: "brush", icon: PaintBrush },
+  { type: "eraser", icon: Eraser },
+  { type: "fill", icon: PaintBucket },
+  { type: "line", icon: LineSegment },
+  { type: "rectangle", icon: Rectangle },
+  { type: "circle", icon: Circle },
 ];
 
 const TOOL_BUTTON =
@@ -72,14 +74,16 @@ export function Toolbar({
   children,
   framed = true,
 }: ToolbarProps) {
+  const t = useT();
   return (
     <div className="w-full flex flex-wrap lg:flex-nowrap items-start justify-center gap-4">
       <div
         role="toolbar"
-        aria-label="Ferramentas"
+        aria-label={t.canvas.toolsLabel}
         className="tag order-2 lg:order-1 flex lg:flex-col flex-wrap justify-center gap-1.5 p-2.5"
       >
-        {TOOLS.map(({ type, label, icon: ToolIcon }) => {
+        {TOOLS.map(({ type, icon: ToolIcon }) => {
+          const label = t.canvas.tools[type];
           const on = tool.type === type;
           return (
             <button
@@ -105,8 +109,8 @@ export function Toolbar({
             <button
               onClick={onUndo}
               disabled={!canUndo}
-              title="Desfazer (Ctrl+Z)"
-              aria-label="Desfazer"
+              title={`${t.canvas.undo} (Ctrl+Z)`}
+              aria-label={t.canvas.undo}
               className={`${TOOL_BUTTON} ${canUndo ? "hover:bg-soft" : "text-faint cursor-not-allowed"}`}
             >
               <ArrowUUpLeft aria-hidden="true" weight="bold" size={26} />
@@ -114,8 +118,8 @@ export function Toolbar({
             <button
               onClick={onRedo}
               disabled={!canRedo}
-              title="Refazer (Ctrl+Y)"
-              aria-label="Refazer"
+              title={`${t.canvas.redo} (Ctrl+Y)`}
+              aria-label={t.canvas.redo}
               className={`${TOOL_BUTTON} ${canRedo ? "hover:bg-soft" : "text-faint cursor-not-allowed"}`}
             >
               <ArrowUUpRight aria-hidden="true" weight="bold" size={26} />
@@ -125,8 +129,8 @@ export function Toolbar({
 
         <button
           onClick={onClear}
-          title="Limpar"
-          aria-label="Limpar"
+          title={t.canvas.clear}
+          aria-label={t.canvas.clear}
           className={`${TOOL_BUTTON} text-red-700 hover:bg-red-600/15`}
         >
           <Trash aria-hidden="true" weight="bold" size={26} />
@@ -149,14 +153,14 @@ export function Toolbar({
       <div className="tag order-3 flex lg:flex-col flex-wrap items-center justify-center gap-3 p-3">
         <div
           role="group"
-          aria-label="Cores"
+          aria-label={t.canvas.colors}
           className="flex flex-wrap lg:grid lg:grid-cols-2 justify-center gap-2.5"
         >
           {COLORS.map((color) => (
             <button
               key={color}
               onClick={() => onToolChange({ ...tool, type: "brush", color })}
-              aria-label={`Cor ${color}`}
+              aria-label={t.canvas.color(color)}
               aria-pressed={tool.type !== "eraser" && tool.color === color}
               className={`w-9 h-9 rounded-full border-2 ${
                 tool.type !== "eraser" && tool.color === color
@@ -175,14 +179,14 @@ export function Toolbar({
 
         <div
           role="group"
-          aria-label="Espessura do traço"
+          aria-label={t.canvas.sizes}
           className="flex lg:grid lg:grid-cols-2 items-center justify-center gap-1.5"
         >
           {SIZES.map((size) => (
             <button
               key={size}
               onClick={() => onToolChange({ ...tool, size })}
-              aria-label={`Traço de ${size} pixels`}
+              aria-label={t.canvas.size(size)}
               aria-pressed={tool.size === size}
               className={`flex items-center justify-center w-10 h-10 rounded-full ${
                 tool.size === size ? "bg-amber" : "hover:bg-soft"

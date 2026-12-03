@@ -5,6 +5,7 @@ import {
   SeamCanvas,
   type SeamCanvasHandle,
 } from "@/components/canvas/seam-canvas";
+import { useT } from "@/i18n/provider";
 
 interface DrawingPhaseProps {
   theme: string;
@@ -50,6 +51,7 @@ export function DrawingPhase({
   me,
   partner,
 }: DrawingPhaseProps) {
+  const t = useT();
   const canvasRef = useRef<SeamCanvasHandle>(null);
   const [submitted, setSubmitted] = useState(initialSubmitted ?? false);
 
@@ -78,7 +80,7 @@ export function DrawingPhase({
       <DrawingHeader
         round={round}
         totalRounds={totalRounds}
-        srPrefix="Desenhe: "
+        srPrefix={t.drawing.drawPrefix}
         title={theme}
         endsAt={endsAt}
       />
@@ -97,18 +99,18 @@ export function DrawingPhase({
       />
 
       <DrawingFooter
-        me={{ ...me, part: "Você desenha sua parte e a emenda no meio" }}
+        me={{ ...me, part: t.drawing.partyMine }}
         partners={[
           {
             ...partner,
-            part: `${partner.name}: a outra parte e a emenda no meio`,
+            part: t.drawing.partyPartner(partner.name),
             received: partnerReceived,
           },
         ]}
         submitted={submitted}
         timeUp={timeUp}
         mineReceived={mineReceived}
-        waiting="Desenho enviado! Esperando os outros..."
+        waiting={t.drawing.waitingOthers}
         onSubmit={handleSubmit}
       />
     </div>

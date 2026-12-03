@@ -1,7 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
 import {
-  accountErrorMessage,
   canSignInWithGoogle,
   signInWithEmail,
   signInWithGoogle,
@@ -14,18 +13,14 @@ import {
   validateEmail,
   validatePassword,
 } from "@/lib/account-rules";
+import type { AccountError } from "@/lib/account";
+import type { RuleProblem } from "@/lib/account-rules";
+import { useT } from "@/i18n/provider";
 
 const FIELD = "flex flex-col gap-2 font-display font-bold text-lg";
 const INPUT =
   "w-full h-14 px-4 bg-soft border-b-4 border-ink font-sans font-medium text-lg text-ink placeholder-faint focus:outline-none focus:border-brand";
 const NOTE = "font-sans font-normal text-sm text-muted";
-
-/** What creating an account takes; the last two happen on /welcome/. */
-const SIGN_UP_STEPS = [
-  "E-mail e senha, ou a conta do Google",
-  "Escolha o username que aparece nas salas e nos desenhos.",
-  "Desenhe o seu avatar, com as mesmas ferramentas do jogo.",
-];
 
 /** Google's "G", in its own colours, as its sign-in buttons must show it. */
 function GoogleMark() {
@@ -53,11 +48,12 @@ function GoogleMark() {
 
 /** Sign in or sign up; where the player goes next is the page's business (it watches `useAccount`). */
 export function AuthForm() {
+  const t = useT();
   const [mode, setMode] = useState<"sign-in" | "sign-up">("sign-in");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmation, setConfirmation] = useState("");
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<AccountError | RuleProblem | null>(null);
   const [busy, setBusy] = useState(false);
   // Hidden until the project says Google sign-in is on.
   const [withGoogle, setWithGoogle] = useState(false);
@@ -86,14 +82,14 @@ export function AuthForm() {
       mode === "sign-up"
         ? await signUpWithEmail(email, password)
         : await signInWithEmail(email, password);
-    if (failed) setError(accountErrorMessage(failed));
+    if (failed) setError(failed);
     setBusy(false);
   }
 
   async function google() {
     setError(null);
     const failed = await signInWithGoogle();
-    if (failed) setError(accountErrorMessage(failed));
+    if (failed) setError(failed);
   }
 
   const signUp = mode === "sign-up";
@@ -107,8 +103,8 @@ export function AuthForm() {
       >
         {(
           [
-            ["sign-in", "Entrar"],
-            ["sign-up", "Criar conta"],
+            ["sign-in", t.account.signIn],
+            ["sign-up", t.account.signUp],
           ] as const
         ).map(([id, label]) => (
           <button
@@ -135,11 +131,11 @@ export function AuthForm() {
             className={signUp ? "w-48 h-auto" : "w-full max-w-sm h-auto"}
           />
           <h1 className="text-4xl sm:text-6xl leading-none max-w-[12ch]">
-            {signUp ? "Sua conta em 3 passos" : "Que bom te ver de novo"}
+            {signUp ? t.account.signUpTitle : t.account.signInTitle}
           </h1>
           {signUp ? (
             <ol className="flex flex-col gap-3">
-              {SIGN_UP_STEPS.map((step, i) => (
+              {t.account.signUpSteps.map((step, i) => (
                 <li
                   key={step}
                   className={`flex items-center gap-4 px-4 py-3 ${i === 0 ? "bg-amber shadow-hard" : "bg-paper-deep"}`}
@@ -164,8 +160,7 @@ export function AuthForm() {
             </ol>
           ) : (
             <p className="text-lg leading-normal max-w-[34ch]">
-              Com a conta você abre salas públicas e guarda os desenhos na
-              galeria, com o seu nome e o seu avatar.
+              {t.account.signInText}
             </p>
           )}
         </div>
@@ -178,12 +173,12 @@ export function AuthForm() {
                 className="press w-full min-h-15 px-6 flex items-center justify-center gap-3 bg-white text-ink border-[3px] border-ink font-display font-bold text-xl sm:text-[1.375rem]"
               >
                 <GoogleMark />
-                {signUp ? "Criar conta com Google" : "Entrar com Google"}
+                {signUp ? t.account.signUpGoogle : t.account.signInGoogle}
               </button>
 
               <p className="flex items-center gap-3 text-[0.9375rem] text-muted">
                 <span aria-hidden="true" className="flex-1 h-[3px] bg-line" />
-                ou com e-mail
+                {t.account.orEmail}
                 <span aria-hidden="true" className="flex-1 h-[3px] bg-line" />
               </p>
             </>
@@ -191,26 +186,22 @@ export function AuthForm() {
 
           <form onSubmit={submit} className="flex flex-col gap-5" noValidate>
             <label className={FIELD}>
-              E-mail
+              {t.account.email}
               <input
                 type="email"
-                placeholder="E-mail"
+                placeholder={t.account.email}
                 autoComplete="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 className={INPUT}
               />
-              {signUp && (
-                <span className={NOTE}>
-                  Só você vê. Os outros jogadores veem o username.
-                </span>
-              )}
+              {signUp && <span className={NOTE}>{t.account.emailNote}</span>}
             </label>
             <label className={FIELD}>
-              Senha
+              {t.account.password}
               <input
                 type="password"
-                placeholder="Senha"
+                placeholder={t.account.password}
                 autoComplete={signUp ? "new-password" : "current-password"}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
@@ -218,17 +209,16 @@ export function AuthForm() {
               />
               {signUp && (
                 <span className={NOTE}>
-                  Pelo menos {MIN_PASSWORD_LENGTH} caracteres. Guarde sua senha:
-                  ainda não há como recuperá-la.
+                  {t.account.passwordNote(MIN_PASSWORD_LENGTH)}
                 </span>
               )}
             </label>
             {signUp && (
               <label className={FIELD}>
-                Repita a senha
+                {t.account.repeatPassword}
                 <input
                   type="password"
-                  placeholder="Repita a senha"
+                  placeholder={t.account.repeatPassword}
                   autoComplete="new-password"
                   value={confirmation}
                   onChange={(e) => setConfirmation(e.target.value)}
@@ -241,10 +231,14 @@ export function AuthForm() {
               disabled={busy}
               className="press w-full min-h-16 px-7 flex items-center justify-between gap-4 bg-brand text-white hover:bg-brand-dark disabled:bg-soft disabled:text-faint font-display font-extrabold text-2xl"
             >
-              {signUp ? "Criar conta" : "Entrar"}
+              {signUp ? t.account.signUp : t.account.signIn}
               <ArrowRight aria-hidden="true" weight="bold" size={28} />
             </button>
-            {error && <p className="text-red-600 font-semibold">{error}</p>}
+            {error && (
+              <p className="text-red-600 font-semibold">
+                {t.account.errors[error]}
+              </p>
+            )}
           </form>
         </div>
       </div>

@@ -5,39 +5,35 @@ import { art, type ArtName } from "@/components/brand/art";
 import { usePublicRooms } from "@/hooks/use-public-rooms";
 import { roomPath } from "@/lib/routes";
 import type { GameMode } from "@/types/game";
+import { useT } from "@/i18n/provider";
 
-const MODE: Record<GameMode, { label: string; toy: ArtName }> = {
-  party: { label: "Racha-tema", toy: "mode-party" },
-  "split-body": { label: "Monstrinho", toy: "mode-split-body" },
-  "face-builder": { label: "Caricatura a dois", toy: "mode-face-builder" },
-  seam: { label: "Emenda", toy: "mode-seam" },
+const TOY: Record<GameMode, ArtName> = {
+  party: "mode-party",
+  "split-body": "mode-split-body",
+  "face-builder": "mode-face-builder",
+  seam: "mode-seam",
 };
 
 /** Open public rooms, live from the game server. */
 export function RoomList() {
+  const t = useT();
   const router = useRouter();
   const { rooms, status } = usePublicRooms();
 
   return (
     <section className="flex flex-col gap-3">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 className="text-3xl">Salas abertas</h2>
+        <h2 className="text-3xl">{t.rooms.title}</h2>
         {status === "ready" && (
-          <span className="text-muted">
-            {rooms.length === 0
-              ? "nenhuma esperando jogadores"
-              : `${rooms.length} ${rooms.length === 1 ? "sala" : "salas"} esperando jogadores`}
-          </span>
+          <span className="text-muted">{t.rooms.waiting(rooms.length)}</span>
         )}
       </div>
 
       {status === "connecting" ? (
         // The free game server sleeps when idle and takes a while to wake up.
-        <p className="text-muted py-6">Acordando o servidor…</p>
+        <p className="text-muted py-6">{t.rooms.waking}</p>
       ) : rooms.length === 0 ? (
-        <p className="text-muted py-6">
-          Nenhuma sala aberta agora. Crie uma sala pública e chame a galera.
-        </p>
+        <p className="text-muted py-6">{t.rooms.none}</p>
       ) : (
         <ul className="flex flex-col">
           {rooms.map((room) => (
@@ -47,25 +43,25 @@ export function RoomList() {
             >
               <Avatar url={room.hostAvatarUrl} name={room.hostName} size={44} />
               <span className="flex-1 basis-40 min-w-0 font-display font-bold text-xl truncate">
-                Sala de {room.hostName}
+                {t.rooms.roomOf(room.hostName)}
               </span>
               <span className="inline-flex items-center gap-2 whitespace-nowrap">
                 <img
-                  src={art(MODE[room.gameMode].toy)}
+                  src={art(TOY[room.gameMode])}
                   alt=""
                   className="w-8 h-8 object-contain"
                 />
-                {MODE[room.gameMode].label}
+                {t.modes[room.gameMode].name}
               </span>
               <span className="text-muted tabular-nums">
-                {room.playerCount} de {room.capacity}
+                {t.rooms.capacity(room.playerCount, room.capacity)}
               </span>
               <button
                 onClick={() => router.push(roomPath(room.code))}
-                aria-label={`Entrar na sala de ${room.hostName}`}
+                aria-label={t.rooms.joinRoomOf(room.hostName)}
                 className="press min-h-11 px-5 bg-brand text-white hover:bg-brand-dark font-display font-bold text-lg"
               >
-                Entrar
+                {t.room.join}
               </button>
             </li>
           ))}

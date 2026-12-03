@@ -51,7 +51,7 @@ test("split-body: partner leaving ends the game with only the completed rounds",
   const finalPhase = host.wait(phase("split-final"));
   guest.close();
 
-  assert.match((await notice).message, /parceiro saiu/);
+  assert.equal((await notice).code, "partner-left");
   const { drawings } = await final;
   assert.deepEqual(
     drawings.map((d: { round: number }) => d.round),
@@ -100,7 +100,9 @@ test("party: keeps going with 4 players, ends below 4", async () => {
   const notice = clients[1].wait(type("notice"));
   const final = clients[1].wait(type("final-results"));
   clients[3].close();
-  assert.match((await notice).message, /insuficientes/);
+  const ended = await notice;
+  assert.equal(ended.code, "not-enough-players");
+  assert.deepEqual(ended.params, { min: 4 });
   const result = await final;
   assert.equal(result.players.length, 3);
   assert.ok(Array.isArray(result.drawings));

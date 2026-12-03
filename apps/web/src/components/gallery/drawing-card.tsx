@@ -1,5 +1,7 @@
+"use client";
 import { Authors } from "@/components/account/authors";
-import { MODE_LABEL, authorsLabel, type GalleryDrawing } from "@/lib/gallery";
+import { authorsLabel, type GalleryDrawing } from "@/lib/gallery";
+import { useI18n, useT } from "@/i18n/provider";
 
 /** A gallery drawing as a thumbnail; a button when `onSelect` is given. */
 export function DrawingCard({
@@ -9,10 +11,11 @@ export function DrawingCard({
   drawing: GalleryDrawing;
   onSelect?: () => void;
 }) {
+  const t = useT();
   const image = (
     <img
       src={drawing.imageUrl}
-      alt={`Desenho de ${authorsLabel(drawing)}`}
+      alt={t.reveal.drawingBy([authorsLabel(drawing)])}
       loading="lazy"
       className="w-full bg-white"
       style={{ aspectRatio: "800 / 600" }}
@@ -31,6 +34,7 @@ export function DrawingCard({
 
 /** Who drew it, the theme (party) and when. */
 export function DrawingCaption({ drawing }: { drawing: GalleryDrawing }) {
+  const { t, locale } = useI18n();
   return (
     <div className="flex flex-col gap-1">
       <Authors
@@ -42,12 +46,12 @@ export function DrawingCaption({ drawing }: { drawing: GalleryDrawing }) {
       />
       {drawing.theme && (
         <p className="font-display font-bold text-lg leading-tight">
-          "{drawing.theme}"
+          {t.reveal.quote(drawing.theme)}
         </p>
       )}
       <p className="text-sm text-muted">
-        {MODE_LABEL[drawing.gameMode]} ·{" "}
-        {new Date(drawing.createdAt).toLocaleDateString("pt-BR")}
+        {t.modes[drawing.gameMode].name} ·{" "}
+        {new Date(drawing.createdAt).toLocaleDateString(locale)}
       </p>
     </div>
   );

@@ -1,7 +1,8 @@
 "use client";
 import type { FaceTemplateOption, GameMode } from "@/types/game";
-import { FACE_TEMPLATE_LABELS, SKIN_TONES } from "@/components/face-templates";
+import { FACE_TEMPLATE_OPTIONS, SKIN_TONES } from "@/components/face-templates";
 import { art, type ArtName } from "@/components/brand/art";
+import { useT } from "@/i18n/provider";
 
 interface ModeSelectorProps {
   gameMode: GameMode;
@@ -18,47 +19,21 @@ interface ModeSelectorProps {
 
 const DURATION_OPTIONS = [15, 30, 45, 60, 90, 120, 180];
 
-const MODES: {
+/** The modes in the picker; their names and descriptions are in the dictionary. */
+export const MODE_INFO: {
   id: GameMode;
-  name: string;
-  players: string;
-  count: string;
-  text: string;
+  min: number;
+  max: number;
   toy: ArtName;
 }[] = [
-  {
-    id: "party",
-    name: "Racha-tema",
-    players: "De 4 a 10 jogadores",
-    count: "4-10",
-    text: "Cada um escreve um tema e as duplas desenham meio a meio.",
-    toy: "mode-party",
-  },
-  {
-    id: "split-body",
-    name: "Monstrinho",
-    players: "2 jogadores",
-    count: "2",
-    text: "Um faz a cabeça e o tronco, o outro faz as pernas.",
-    toy: "mode-split-body",
-  },
-  {
-    id: "face-builder",
-    name: "Caricatura a dois",
-    players: "2 jogadores",
-    count: "2",
-    text: "As seis partes de um rosto, três para cada um.",
-    toy: "mode-face-builder",
-  },
-  {
-    id: "seam",
-    name: "Emenda",
-    players: "De 2 a 10 jogadores",
-    count: "2-10",
-    text: "Cada um desenha escondido na sua faixa. Na emenda com o vizinho, vocês se veem ao vivo. No fim, o desenho aparece inteiro.",
-    toy: "mode-seam",
-  },
+  { id: "party", min: 4, max: 10, toy: "mode-party" },
+  { id: "split-body", min: 2, max: 2, toy: "mode-split-body" },
+  { id: "face-builder", min: 2, max: 2, toy: "mode-face-builder" },
+  { id: "seam", min: 2, max: 10, toy: "mode-seam" },
 ];
+
+const count = (m: { min: number; max: number }) =>
+  m.min === m.max ? `${m.min}` : `${m.min}-${m.max}`;
 
 const LABEL = "font-display font-bold text-lg";
 const CHIP = "min-h-11 px-3.5 border-[3px] border-ink font-display font-bold";
@@ -75,17 +50,20 @@ export function ModeSelector({
   onFaceTemplateChange,
   onSkinToneChange,
 }: ModeSelectorProps) {
+  const t = useT();
   return (
     <div className="flex flex-col gap-6 w-full">
       <div className="grid grid-cols-[repeat(auto-fit,minmax(13rem,1fr))] gap-5">
-        {MODES.map((m) => {
+        {MODE_INFO.map((m) => {
           const on = gameMode === m.id;
+          const name = t.modes[m.id].name;
+          const text = t.modePicker[m.id];
           return (
             <button
               key={m.id}
               onClick={() => onModeChange(m.id)}
               aria-pressed={on}
-              aria-label={`${m.name} (${m.count}): ${m.text}`}
+              aria-label={`${name} (${count(m)}): ${text}`}
               className={`press text-left flex sm:flex-col items-start gap-x-4 gap-y-2 p-4 sm:p-5 ${
                 on ? "bg-brand text-white" : "bg-paper text-ink"
               }`}
@@ -97,10 +75,12 @@ export function ModeSelector({
               />
               <span className="flex flex-col gap-1.5 sm:gap-2">
                 <span className="font-display font-extrabold text-2xl sm:text-3xl leading-none">
-                  {m.name}
+                  {name}
                 </span>
-                <span className="font-semibold">{m.players}</span>
-                <span className="leading-snug">{m.text}</span>
+                <span className="font-semibold">
+                  {t.common.playersRange(m.min, m.max)}
+                </span>
+                <span className="leading-snug">{text}</span>
               </span>
             </button>
           );
@@ -110,7 +90,7 @@ export function ModeSelector({
       <div className="grid grid-cols-[repeat(auto-fit,minmax(15rem,1fr))] gap-x-8 gap-y-6">
         {gameMode !== "party" && (
           <div className="flex flex-col gap-2.5">
-            <span className={LABEL}>Rodadas</span>
+            <span className={LABEL}>{t.options.rounds}</span>
             <div className="flex flex-wrap gap-2">
               {[1, 2, 3, 4, 5].map((n) => (
                 <button
@@ -129,7 +109,7 @@ export function ModeSelector({
         )}
 
         <label className={`flex flex-col gap-2.5 ${LABEL}`}>
-          Tempo por turno
+          {t.options.turnTime}
           <select
             value={turnDuration}
             onChange={(e) => onDurationChange(Number(e.target.value))}
@@ -137,11 +117,7 @@ export function ModeSelector({
           >
             {DURATION_OPTIONS.map((s) => (
               <option key={s} value={s}>
-                {s < 60
-                  ? `${s} s`
-                  : s % 60
-                    ? `${Math.floor(s / 60)} min ${s % 60} s`
-                    : `${s / 60} min`}
+                {t.common.duration(s)}
               </option>
             ))}
           </select>
@@ -149,14 +125,9 @@ export function ModeSelector({
 
         {gameMode === "face-builder" && (
           <div className="flex flex-col gap-2.5">
-            <span className={LABEL}>Moldura</span>
+            <span className={LABEL}>{t.options.frame}</span>
             <div className="flex flex-wrap gap-2">
-              {(
-                Object.entries(FACE_TEMPLATE_LABELS) as [
-                  FaceTemplateOption,
-                  string,
-                ][]
-              ).map(([id, label]) => (
+              {FACE_TEMPLATE_OPTIONS.map((id) => (
                 <button
                   key={id}
                   onClick={() => onFaceTemplateChange(id)}
@@ -165,7 +136,7 @@ export function ModeSelector({
                     faceTemplate === id ? "bg-amber" : "bg-paper hover:bg-soft"
                   }`}
                 >
-                  {label}
+                  {t.faceTemplates[id]}
                 </button>
               ))}
             </div>
@@ -174,14 +145,14 @@ export function ModeSelector({
 
         {gameMode === "face-builder" && faceTemplate !== "random" && (
           <div className="flex flex-col gap-2.5">
-            <span className={LABEL}>Tom de pele</span>
+            <span className={LABEL}>{t.options.skinTone}</span>
             <div className="flex flex-wrap gap-2">
               {SKIN_TONES.map((tone) => (
                 <button
                   key={tone.id}
                   onClick={() => onSkinToneChange(tone.color)}
-                  title={tone.label}
-                  aria-label={tone.label}
+                  title={t.skinTones[tone.id]}
+                  aria-label={t.skinTones[tone.id]}
                   aria-pressed={skinTone === tone.color}
                   className={`w-11 h-11 rounded-full border-[3px] border-paper ${
                     skinTone === tone.color

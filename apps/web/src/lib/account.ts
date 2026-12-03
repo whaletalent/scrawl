@@ -20,19 +20,6 @@ export type AccountError =
   | "network"
   | "unknown";
 
-const MESSAGES: Record<AccountError, string> = {
-  "email-taken": "Esse e-mail já tem conta",
-  "username-taken": "Esse username já existe",
-  "invalid-credentials": "E-mail ou senha incorretos",
-  "weak-password": "A senha precisa ter pelo menos 8 caracteres",
-  network: "Não deu para falar com o servidor. Tente de novo.",
-  unknown: "Algo deu errado. Tente de novo.",
-};
-
-export function accountErrorMessage(e: AccountError): string {
-  return MESSAGES[e];
-}
-
 /**
  * How long the game waits on Supabase before carrying on without it. An
  * account is never required to play, so a slow or dead Supabase must cost a
@@ -190,7 +177,17 @@ async function uploadAvatar(
   return supabase.storage.from("avatars").getPublicUrl(path).data.publicUrl;
 }
 
-const isError = (value: string): value is AccountError => value in MESSAGES;
+const ACCOUNT_ERRORS: readonly AccountError[] = [
+  "email-taken",
+  "username-taken",
+  "invalid-credentials",
+  "weak-password",
+  "network",
+  "unknown",
+];
+
+const isError = (value: string): value is AccountError =>
+  ACCOUNT_ERRORS.includes(value as AccountError);
 
 /** The last step of onboarding: the profile is created once, username and avatar together. */
 export async function createProfile(

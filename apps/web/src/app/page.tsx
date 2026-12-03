@@ -1,11 +1,12 @@
 import type { Metadata, Viewport } from "next";
 import { Entry } from "@/components/landing/entry";
 import { BASE_PATH } from "@/lib/routes";
+import { en } from "@/i18n/en";
 
-const TITLE =
-  "Scrawl: party game de desenho para jogar com amigos no navegador";
+// English in the static HTML (link previews); the page itself follows the player's language.
+const TITLE = en.meta.homeTitle;
 const DESCRIPTION =
-  "Crie uma sala, mande o link e desenhe em dupla com 2 a 10 amigos. Três modos de jogo, sem instalar nada e sem precisar de conta.";
+  "Create a room, send the link and draw in pairs with 2 to 10 friends. Four game modes, nothing to install and no account needed.";
 
 // Link previews need absolute picture addresses: set NEXT_PUBLIC_SITE_URL to
 // the site's public origin at build time (e.g. https://user.github.io).

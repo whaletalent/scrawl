@@ -23,6 +23,7 @@ const SKIN_TONE_COLORS = [
 import { broadcast, sendTo, publicPlayers } from "./room-manager.js";
 import { config } from "./config.js";
 import { clearStripFrames, framesFor, keptFrames } from "./strips.js";
+import { FREE_DRAWING, sampleTheme } from "./themes.js";
 
 const PHASE_DURATIONS: Record<string, number> = {
   "theme-creation": 30_000,
@@ -148,7 +149,8 @@ function sendPairAssigned(room: Room, pair: Pair, playerId: string) {
     partnerId: isA ? pair.playerB : pair.playerA,
     side: isA ? "left" : "right",
     theme:
-      room.themes.find((t) => t.id === pair.themeId)?.text ?? "Desenho livre",
+      room.themes.find((t) => t.id === pair.themeId)?.text ??
+      FREE_DRAWING[room.locale],
     submitted: room.drawings.some(
       (d) => d.pairId === pair.id && d.playerId === playerId,
     ),
@@ -542,7 +544,7 @@ function processThemes(room: Room) {
   if (room.themes.length === 0) {
     room.themes.push({
       id: crypto.randomUUID(),
-      text: "Um gato montado em um unicórnio",
+      text: sampleTheme(room.locale),
       authorId: "system",
       votes: [],
     });
@@ -750,7 +752,7 @@ export function handlePlayerLeft(room: Room) {
   if (room.gameMode === "split-body") {
     broadcast(room, {
       type: "notice",
-      message: "Seu parceiro saiu. O jogo foi encerrado.",
+      code: "partner-left",
     });
     room.splitDrawings = room.splitDrawings.filter(
       (d) =>
@@ -760,7 +762,7 @@ export function handlePlayerLeft(room: Room) {
   } else if (room.gameMode === "face-builder") {
     broadcast(room, {
       type: "notice",
-      message: "Seu parceiro saiu. O jogo foi encerrado.",
+      code: "partner-left",
     });
     room.faceDrawings = room.faceDrawings.filter(
       (d) =>
@@ -773,7 +775,8 @@ export function handlePlayerLeft(room: Room) {
   } else if (room.players.size < MIN_PARTY_PLAYERS) {
     broadcast(room, {
       type: "notice",
-      message: `Jogadores insuficientes (mínimo ${MIN_PARTY_PLAYERS}). O jogo foi encerrado.`,
+      code: "not-enough-players",
+      params: { min: MIN_PARTY_PLAYERS },
     });
     endPartyGame(room);
   }
@@ -1000,7 +1003,7 @@ function seamPlayerLeft(room: Room) {
   if (room.players.size < MIN_SEAM_PLAYERS) {
     broadcast(room, {
       type: "notice",
-      message: "Os outros jogadores saíram. O jogo foi encerrado.",
+      code: "others-left",
     });
     // The round being drawn never finished; one in its reveal did.
     if (room.phase === "seam-drawing")

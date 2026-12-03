@@ -5,6 +5,9 @@ import { KitStyles, useKitScripts } from "./kit";
 import { PlayForm } from "./play-form";
 import CircularGallery from "@/components/react-bits/CircularGallery";
 import DriftWall from "@/components/react-bits/DriftWall";
+import { LanguageSwitcher } from "@/components/brand/language-switcher";
+import { useI18n } from "@/i18n/provider";
+import type { Dictionary } from "@/i18n/en";
 
 /*
   type: software (site-kind gaming)
@@ -23,82 +26,55 @@ const IMG = `${BASE_PATH}/landing`;
 const LOGIN = `${BASE_PATH}/login/`;
 const GALLERY = `${BASE_PATH}/gallery/`;
 
+/** The modes on the page; their words are in the dictionary (`t.landing.modes`). */
 const MODES = [
   {
     id: "party",
     noteHeight: 527,
-    name: "Racha-tema",
-    players: "De 4 a 10 jogadores",
     count: "4–10",
-    text: "Cada um escreve um tema, as duplas são sorteadas a cada rodada e a sala vota nos desenhos.",
-    note: "Um gato laranja desenhado no modo Racha-tema, num papel de recado",
     thumb: "drawing-party-1",
-    thumbAlt: "Desenho de uma dupla no modo Racha-tema",
   },
   {
     id: "face-builder",
     noteHeight: 503,
-    name: "Caricatura a dois",
-    players: "2 jogadores",
     count: "2",
-    text: "As seis partes de um rosto são sorteadas, três para cada um: cabelo, olhos, nariz, boca, orelhas e ombros.",
-    note: "Um rosto montado por dois jogadores no modo Caricatura a dois, num papel de recado",
     thumb: "drawing-face-1",
-    thumbAlt: "Rosto desenhado por dois jogadores no modo Caricatura a dois",
   },
   {
     id: "split-body",
     noteHeight: 435,
-    name: "Monstrinho",
-    players: "2 jogadores",
     count: "2",
-    text: "Um desenha a cabeça e o tronco, o outro as pernas, por cima da mesma silhueta. Depois vocês trocam.",
-    note: "Um pirata desenhado a quatro mãos no modo Monstrinho, num papel de recado",
     thumb: "drawing-split-1",
-    thumbAlt: "Personagem desenhado por dois jogadores no modo Monstrinho",
   },
-];
+] as const;
 
-const ROUND = [
-  {
-    name: "Tema",
-    text: "Cada jogador escreve um tema e as duplas são sorteadas.",
-  },
-  {
-    name: "Desenho",
-    text: "As duplas dividem o papel, um lado para cada jogador.",
-  },
-  {
-    name: "Voto",
-    text: "A sala vê os desenhos e escolhe os melhores.",
-  },
-  {
-    name: "Placar",
-    text: "Os pontos somam a cada rodada. A última rodada vale em dobro.",
-  },
-];
+/** The modes with the words of the active language. */
+const modesIn = (t: Dictionary) =>
+  MODES.map((m) => ({
+    ...m,
+    name: t.modes[m.id].name,
+    ...t.landing.modes[m.id],
+  }));
 
 /**
  * The carousel of finished drawings, each on its result card
- * (scripts/landing-art/cards.ts draws them).
+ * (scripts/landing-art/cards.ts draws them, in English as `-en`). The alt
+ * texts are in the dictionary, in this order.
  */
 const LEGENDS = [
-  ["card-party-1", "Rodada 1: “gato astronauta”, de Caio e Bia"],
-  ["card-split-1", "Monstrinho: “pirata com pernas de galinha”, de Bia e Léo"],
-  ["card-party-2", "Rodada 2: “pizza com pernas”, de Ana e Duda"],
-  [
-    "card-face-1",
-    "Caricatura a dois: “sujeito de nariz de palhaço”, de Bia e Léo",
-  ],
-  ["card-party-3", "Rodada 3: “dinossauro de patins”, de Léo e Rafa"],
-  ["card-split-2", "Monstrinho: “robô com cauda de sereia”, de Bia e Léo"],
-  ["card-party-4", "Rodada 1: “polvo garçom”, de Bia e Rafa"],
-  ["card-face-2", "Caricatura a dois: “monstro de um olho só”, de Bia e Léo"],
-  ["card-party-5", "Rodada 2: “tubarão de bicicleta”, de Caio e Duda"],
-  ["card-split-6", "Monstrinho: “urso de suéter com foguete”, de Bia e Léo"],
-  ["card-party-6", "Rodada 3: “cacto cabeleireiro”, de Léo e Ana"],
-  ["card-face-4", "Caricatura a dois: “diva de cabelão”, de Bia e Léo"],
-].map(([file, alt]) => ({ image: `${IMG}/${file}.webp`, alt }));
+  "card-party-1",
+  "card-split-1",
+  "card-party-2",
+  "card-face-1",
+  "card-party-3",
+  "card-split-2",
+  "card-party-4",
+  "card-face-2",
+  "card-party-5",
+  "card-split-6",
+  "card-party-6",
+  "card-face-4",
+];
 
 /** Every finished drawing, drifting on the gallery's wall. */
 const WALL = [
@@ -135,6 +111,11 @@ html[data-radius] .panel { --p-r: 0px; }
 header.nav { --bg: var(--p-accent); --ink: #ffffff; --muted: #ffffff; --line: transparent; --line-strong: rgb(255 255 255 / .5); --accent: #ffffff; --action: var(--p-bg); --action-ink: var(--p-ink); }
 header.nav .nav__menu, header.nav.is-open { --bg: var(--p-bg); --ink: var(--p-ink); --muted: var(--p-muted); --action: var(--p-action); --action-ink: var(--p-action-ink); --line: color-mix(in oklab, var(--p-ink) 11%, transparent); }
 .nav__logo { font-weight: 800; }
+/* EN / PT, on the bar (in the open menu on a phone) and in the footer */
+.lang-switch { display: inline-flex; gap: 2px; padding: 3px; border: 1.5px solid var(--line-strong); }
+.lang-switch button { min-width: 40px; min-height: 36px; padding: 0 8px; background: transparent; color: var(--ink); font: 700 14px/1 var(--font-display); border: 0; cursor: pointer; }
+.lang-switch button[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
+.footer__legal .lang-switch { --ink: #ffffff; --bg: #1c1630; --line-strong: rgb(255 255 255 / .5); }
 /* at the top of the page the bar has no ground of its own: the desk shows through it */
 header.nav { transition: background-color 200ms var(--ease); }
 header.nav.nav--top:not(.is-open) { background-color: transparent; }
@@ -397,7 +378,19 @@ export function Landing({
   gallery?: boolean;
   pending?: boolean;
 }) {
-  useKitScripts(!pending);
+  const { t, locale, ready } = useI18n();
+  const l = t.landing;
+  const modes = modesIn(t);
+  // Pictures with words in them have an English copy (`-en`).
+  const suffix = locale === "en" ? "-en" : "";
+  const legends = LEGENDS.map((file, i) => ({
+    image: `${IMG}/${file}${suffix}.webp`,
+    alt: l.legends[i],
+  }));
+  // The kit rewrites some of the page's words in the DOM (the headline, the
+  // moments), so it starts once the page is in its language; switching the
+  // language here reloads the page (see LanguageSwitcher).
+  useKitScripts(!pending && ready);
   // The page is visible in the HTML itself (no script needed to read it). A
   // script in <KitStyles> hides it only for a browser that holds a session.
   useEffect(() => {
@@ -421,13 +414,13 @@ export function Landing({
       <header className="nav nav--top">
         <div className="wrap nav__bar">
           <a className="skip-link" href="#top">
-            Pular para o conteúdo
+            {l.skip}
           </a>
           <Logo />
-          <nav className="nav__links" aria-label="Principal">
+          <nav className="nav__links" aria-label={l.navLabel}>
             <div className="nav__item">
               <a className="nav__link" href="#modos">
-                Modos{" "}
+                {l.modesLink}{" "}
                 <svg className="chev" viewBox="0 0 12 12" aria-hidden="true">
                   <path
                     d="M3 4.5l3 3 3-3"
@@ -441,7 +434,7 @@ export function Landing({
               </a>
               <div className="nav__menu">
                 <div className="wrap grid">
-                  {MODES.map((m) => (
+                  {modes.map((m) => (
                     <a
                       key={m.id}
                       className="menu-card span-4"
@@ -470,23 +463,28 @@ export function Landing({
             </div>
             <div className="nav__item">
               <a className="nav__link" href="#rodada">
-                Rodada
+                {l.roundLink}
               </a>
             </div>
             <div className="nav__item">
               <a className="nav__link" href="#galeria">
-                Galeria
+                {l.galleryLink}
               </a>
             </div>
           </nav>
           <div className="nav__actions">
+            <LanguageSwitcher
+              className="lang-switch"
+              buttonClassName={() => ""}
+              reload
+            />
             {signInLink && (
               <a className="nav__link" href={LOGIN}>
-                Entrar / Criar conta
+                {l.signIn}
               </a>
             )}
             <a className="btn btn--primary" href="#jogar">
-              Criar sala
+              {l.createRoom}
             </a>
           </div>
           <button
@@ -526,7 +524,7 @@ export function Landing({
               src={`${IMG}/mascot-rocket.webp`}
               srcSet={`${IMG}/mascot-rocket-sm.webp 700w, ${IMG}/mascot-rocket.webp 1400w`}
               sizes="(min-width: 1024px) 54vw, 92vw"
-              alt="Cinco robozinhos coloridos montados num lápis em forma de foguete"
+              alt={l.rocketAlt}
               width={1400}
               height={787}
               fetchPriority="high"
@@ -547,19 +545,16 @@ export function Landing({
                   data-subject="the game's mascot"
                 />
                 <h1 id="hero-h" data-moment="liquid-type">
-                  Scrawl, party game de desenho
+                  {l.heroTitle}
                 </h1>
-                <p className="hero__lead">
-                  Crie uma sala, mande o link e desenhe em dupla, cada um numa
-                  metade do papel. De 2 a 10 jogadores.
-                </p>
+                <p className="hero__lead">{l.heroLead}</p>
                 <div className="btn-row">
                   <a className="btn btn--primary" href="#jogar">
-                    Criar sala
+                    {l.createRoom}
                     <Arrow />
                   </a>
                   <a className="btn btn--secondary" href="#modos">
-                    Ver os modos
+                    {l.seeModes}
                   </a>
                 </div>
               </div>
@@ -572,10 +567,10 @@ export function Landing({
         <section className="section" id="modos" aria-labelledby="modos-h">
           <div className="wrap">
             <h2 id="modos-h" className="desk-title">
-              Os modos de jogo
+              {l.modesTitle}
             </h2>
             <div className="modes">
-              {MODES.map((m) => (
+              {modes.map((m) => (
                 <article key={m.id} id={m.id} className={`mode mode--${m.id}`}>
                   <img
                     className="mode__toy"
@@ -616,7 +611,7 @@ export function Landing({
             <div className="folder">
               <div className="folder__top">
                 <div className="folder__tab">
-                  <h2 id="rodada-h">Uma rodada de Racha-tema</h2>
+                  <h2 id="rodada-h">{l.roundTitle(t.modes.party.name)}</h2>
                 </div>
                 <img
                   className="folder__toy"
@@ -630,12 +625,9 @@ export function Landing({
                 />
               </div>
               <div className="folder__body">
-                <p className="folder__lead">
-                  Quatro fases, todas com relógio. Com número ímpar de
-                  jogadores, um fica de jurado.
-                </p>
+                <p className="folder__lead">{l.roundLead}</p>
                 <ol className="phases">
-                  {ROUND.map((step, i) => (
+                  {l.round.map((step, i) => (
                     <li key={step.name} className="phase">
                       <span className="phase__n" aria-hidden="true">
                         {i + 1}
@@ -664,12 +656,9 @@ export function Landing({
               style={{ maxWidth: "none" }}
             >
               <h2 id="lenda-h" className="mo-lt__type">
-                Sua arte horrível vira lenda
+                {l.legendTitle}
               </h2>
-              <p>
-                Na tela final, os desenhos de todas as rodadas voltam de uma
-                vez, cada um com o nome da dupla que fez.
-              </p>
+              <p>{l.legendText}</p>
             </div>
             <img
               className="trophy"
@@ -685,27 +674,25 @@ export function Landing({
             />
           </div>
           <div className="lenda-carousel">
-            <CircularGallery
-              items={LEGENDS}
-              bend={3}
-              itemAspect={300 / 380}
-              itemSize={1.05}
-              gap={0.22}
-              borderRadius={0}
-              shadow={0}
-              fadeEdges={0}
-              wave={0.6}
-              showTitles={false}
-              textColor="#ffffff"
-              font="700 30px Figtree, sans-serif"
-              labels={{
-                region: "Desenhos de partidas",
-                close: "Fechar",
-                of: "de",
-                opened: "aberto",
-                image: "Desenho",
-              }}
-            />
+            {/* In the page's language from the start: the carousel loads its
+                pictures once, when it mounts. */}
+            {ready && (
+              <CircularGallery
+                items={legends}
+                bend={3}
+                itemAspect={300 / 380}
+                itemSize={1.05}
+                gap={0.22}
+                borderRadius={0}
+                shadow={0}
+                fadeEdges={0}
+                wave={0.6}
+                showTitles={false}
+                textColor="#ffffff"
+                font="700 30px Figtree, sans-serif"
+                labels={l.carousel}
+              />
+            )}
           </div>
         </section>
 
@@ -731,15 +718,11 @@ export function Landing({
           />
           <div className="wrap galeria-front">
             <div className="galeria-text">
-              <h2 id="galeria-h">Galeria de desenhos</h2>
-              <p>
-                {gallery
-                  ? "No fim da partida, quem tem conta salva o desenho na galeria pública. Os dois autores assinam."
-                  : "Personagens, rostos e temas desenhados em dupla, do jeito que saíram das partidas."}
-              </p>
+              <h2 id="galeria-h">{l.galleryTitle}</h2>
+              <p>{gallery ? l.galleryWithAccounts : l.galleryWithout}</p>
               {gallery && (
                 <a className="btn btn--primary" href={GALLERY}>
-                  Ver a galeria
+                  {l.seeGallery}
                   <Arrow />
                 </a>
               )}
@@ -763,29 +746,16 @@ export function Landing({
             <div className="grid grid--top">
               <div className="span-5">
                 <div className="section-head">
-                  <h2 id="jogar-h">Crie uma sala ou entre em uma</h2>
-                  <p>
-                    Escolha um apelido e o modo. O endereço da sala já é o
-                    convite.
-                  </p>
+                  <h2 id="jogar-h">{l.playTitle}</h2>
+                  <p>{l.playText}</p>
                 </div>
                 <ul className="rows">
-                  <li>
-                    <span className="rows__name">Convite</span>
-                    <p>O link da sala, ou o código de 5 letras.</p>
-                  </li>
-                  <li>
-                    <span className="rows__name">Queda de conexão</span>
-                    <p>A vaga fica guardada por 20 segundos.</p>
-                  </li>
-                  <li>
-                    <span className="rows__name">Celular</span>
-                    <p>O papel aceita o dedo, além do mouse.</p>
-                  </li>
-                  <li>
-                    <span className="rows__name">Limite</span>
-                    <p>Racha-tema só começa com 4 jogadores na sala.</p>
-                  </li>
+                  {l.facts(t.modes.party.name).map(([name, text]) => (
+                    <li key={name}>
+                      <span className="rows__name">{name}</span>
+                      <p>{text}</p>
+                    </li>
+                  ))}
                 </ul>
               </div>
               <div className="span-6 start-7">
@@ -794,10 +764,10 @@ export function Landing({
                   <div className="frame frame--photo">
                     <img
                       className="frame__img"
-                      src={`${IMG}/screen-lobby.webp`}
-                      srcSet={`${IMG}/screen-lobby-sm.webp 768w, ${IMG}/screen-lobby.webp 1536w`}
+                      src={`${IMG}/screen-lobby${suffix}.webp`}
+                      srcSet={`${IMG}/screen-lobby${suffix}-sm.webp 768w, ${IMG}/screen-lobby${suffix}.webp 1536w`}
                       sizes="(min-width: 1024px) 45vw, 100vw"
-                      alt="Sala de espera: o código da sala, o link de convite, os seis jogadores e o botão de começar"
+                      alt={l.lobbyAlt}
                       width={1536}
                       height={1368}
                       loading="lazy"
@@ -820,11 +790,11 @@ export function Landing({
         <div className="wrap">
           <div className="closing__cta close--type">
             <div className="section-head">
-              <h2 id="close-h">Chame a turma para desenhar</h2>
-              <p>De graça, sem instalar nada. A sala abre em segundos.</p>
+              <h2 id="close-h">{l.closeTitle}</h2>
+              <p>{l.closeText}</p>
             </div>
             <a className="btn btn--primary btn--xl btn--wide" href="#jogar">
-              Criar sala
+              {l.createRoom}
               <Arrow />
             </a>
           </div>
@@ -832,14 +802,12 @@ export function Landing({
             <div className="grid">
               <div className="span-4 stack-4">
                 <Logo />
-                <p className="footer__lede">
-                  Party game de desenho para jogar com amigos no navegador.
-                </p>
+                <p className="footer__lede">{l.footerLede}</p>
               </div>
               <div className="span-2 start-9 footer__col">
-                <h3>Modos</h3>
+                <h3>{l.modesLink}</h3>
                 <ul>
-                  {MODES.map((m) => (
+                  {modes.map((m) => (
                     <li key={m.id}>
                       <a href={`#${m.id}`}>{m.name}</a>
                     </li>
@@ -847,20 +815,24 @@ export function Landing({
                 </ul>
               </div>
               <div className="span-2 footer__col">
-                <h3>Jogo</h3>
+                <h3>{l.gameColumn}</h3>
                 <ul>
                   <li>
-                    <a href="#rodada">Rodada</a>
+                    <a href="#rodada">{l.roundLink}</a>
                   </li>
                   <li>
-                    <a href="#galeria">Galeria</a>
+                    <a href="#galeria">{l.galleryLink}</a>
                   </li>
                 </ul>
               </div>
             </div>
             <div className="footer__legal">
               <span>&copy; 2026 Scrawl</span>
-              <div className="socials" />
+              <LanguageSwitcher
+                className="lang-switch"
+                buttonClassName={() => ""}
+                reload
+              />
             </div>
           </div>
         </div>

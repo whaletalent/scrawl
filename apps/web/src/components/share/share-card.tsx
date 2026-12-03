@@ -1,4 +1,6 @@
 "use client";
+import { useT } from "@/i18n/provider";
+import type { Dictionary } from "@/i18n/en";
 import { useState } from "react";
 import { DownloadSimple } from "@phosphor-icons/react";
 import type { DrawingResult, SeamDrawing } from "@/types/game";
@@ -19,11 +21,11 @@ interface CardContent {
   score?: number;
 }
 
-function contentOf(props: ShareCardProps): CardContent {
+function contentOf(props: ShareCardProps, t: Dictionary): CardContent {
   if ("seamDrawing" in props) {
     const d = props.seamDrawing;
     return {
-      subtitle: "Emenda",
+      subtitle: t.modes.seam.name,
       compose: () => composeSeamDrawing(d),
       names: d.memberNames,
       avatars: d.memberAvatars,
@@ -31,7 +33,7 @@ function contentOf(props: ShareCardProps): CardContent {
   }
   const d = props.drawing;
   return {
-    subtitle: `"${d.themeText}"`,
+    subtitle: t.reveal.quote(d.themeText),
     compose: () => composePartyDrawing(d),
     names: d.playerNames,
     avatars: d.playerAvatars ?? [],
@@ -60,6 +62,7 @@ function loadImage(
 async function renderCard(
   card: CardContent,
   withAvatars: boolean,
+  t: Dictionary,
 ): Promise<string> {
   const canvas = document.createElement("canvas");
   canvas.width = 1080;
@@ -123,17 +126,18 @@ async function renderCard(
   if (card.score !== undefined) {
     ctx.fillStyle = "#ffffff";
     ctx.font = "bold 36px sans-serif";
-    ctx.fillText(`${card.score} pts`, 540, 995);
+    ctx.fillText(t.reveal.points(card.score), 540, 995);
   }
 
   ctx.fillStyle = "#fff8e4";
   ctx.font = "20px sans-serif";
-  ctx.fillText("Jogue em scrawl.gg", 540, 1045);
+  ctx.fillText(t.share.playAt, 540, 1045);
 
   return canvas.toDataURL("image/png");
 }
 
 export function ShareCard(props: ShareCardProps) {
+  const t = useT();
   const [busy, setBusy] = useState(false);
 
   async function download() {
@@ -141,9 +145,9 @@ export function ShareCard(props: ShareCardProps) {
     try {
       // An avatar that can't be read back (no CORS) makes toDataURL throw:
       // the card is then drawn again with names only. The download never breaks.
-      const card = contentOf(props);
-      const href = await renderCard(card, true).catch(() =>
-        renderCard(card, false),
+      const card = contentOf(props, t);
+      const href = await renderCard(card, true, t).catch(() =>
+        renderCard(card, false, t),
       );
       if (!href) return;
       const link = document.createElement("a");
@@ -159,8 +163,8 @@ export function ShareCard(props: ShareCardProps) {
     <button
       onClick={download}
       disabled={busy}
-      aria-label="Baixar card"
-      title="Baixar card"
+      aria-label={t.share.downloadCard}
+      title={t.share.downloadCard}
       className="press flex-none w-12 h-12 grid place-items-center bg-white text-ink border-[3px] border-ink disabled:opacity-60"
     >
       <DownloadSimple aria-hidden="true" weight="bold" size={24} />

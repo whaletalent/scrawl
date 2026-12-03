@@ -1,6 +1,7 @@
 "use client";
 import type { Player } from "@/types/game";
 import { FinalHeader, PlayAgain } from "@/components/game/play-again";
+import { useT } from "@/i18n/provider";
 
 /** How the players of one picture (two, or three in Emenda) are told apart on a result card. */
 export const PLAYER_FILL = ["bg-amber", "bg-sky", "bg-mint"] as const;
@@ -26,20 +27,24 @@ export function PairResults({
   /** The header's note; by default who played and how many rounds. */
   detail?: string;
   rounds: number;
-  /** "Vocês montaram 3 monstrinhos" */
+  /** "You made 3 monsters" */
   title: string;
   summary: string;
   isHost: boolean;
   onPlayAgain: () => void;
   children: React.ReactNode;
 }) {
+  const t = useT();
   return (
     <div className="w-full flex flex-col gap-7">
       <FinalHeader
         title={mode}
         detail={
           detail ??
-          `${players.map((p) => p.nickname).join(" e ")}, ${rounds} ${rounds === 1 ? "rodada" : "rodadas"}`
+          t.results.pairDetail(
+            players.map((p) => p.nickname),
+            rounds,
+          )
         }
       />
 
@@ -76,12 +81,11 @@ export function PairCard({
   parts: { name: string; fill: string; what: string }[];
   footer: React.ReactNode;
 }) {
+  const t = useT();
   return (
     <article className="taped shadow-hard flex flex-col gap-3 bg-card border-2 border-soft-strong px-3.5 pt-4 pb-4">
       {picture}
-      <p className="text-muted">
-        Rodada {round} de {total}
-      </p>
+      <p className="text-muted">{t.common.round(round, total)}</p>
       <dl className="flex flex-col gap-2">
         {parts.map((p, i) => (
           <div key={i} className="flex flex-wrap items-baseline gap-x-2">
@@ -97,7 +101,7 @@ export function PairCard({
   );
 }
 
-/** A player who left is no longer in the room's list. */
-export function nameOf(players: Player[], id: string): string {
-  return players.find((p) => p.id === id)?.nickname ?? "Quem saiu";
+/** A player who left is no longer in the room's list: `gone` stands in for them. */
+export function nameOf(players: Player[], id: string, gone: string): string {
+  return players.find((p) => p.id === id)?.nickname ?? gone;
 }

@@ -16,6 +16,8 @@ import { FaceReveal } from "@/components/phases/face-reveal";
 import { SeamDrawingPhase } from "@/components/phases/seam-drawing-phase";
 import { SeamFinal, SeamRoundReveal } from "@/components/phases/seam-reveal";
 import type { GallerySaving } from "@/components/gallery/save-button";
+import { useT } from "@/i18n/provider";
+import { say } from "@/i18n/format";
 
 type GameControllerProps = ReturnType<typeof useGameState> & {
   /** Something the room page needs the host to know while in the lobby. */
@@ -32,6 +34,9 @@ export function GameController(props: GameControllerProps) {
     error,
     notice,
   } = props;
+  const t = useT();
+  const errorText = error && say(t.errors[error.code], error.params);
+  const noticeText = notice && say(t.notices[notice.code], notice.params);
 
   if (!roomState || !playerId) {
     return (
@@ -39,18 +44,18 @@ export function GameController(props: GameControllerProps) {
         {error ? (
           <div className="sheet w-full max-w-md flex flex-col items-start gap-4 p-8 sm:p-10">
             <p className="text-red-600 font-display font-bold text-2xl leading-tight pr-8">
-              {error}
+              {errorText}
             </p>
             <Link
               href="/"
               className="press min-h-12 px-6 flex items-center bg-brand text-white hover:bg-brand-dark font-display font-bold text-lg"
             >
-              Voltar
+              {t.common.back}
             </Link>
           </div>
         ) : (
           <p className="tag px-6 py-4 font-display font-bold text-xl">
-            Conectando...
+            {t.common.connecting}
           </p>
         )}
       </div>
@@ -90,14 +95,14 @@ export function GameController(props: GameControllerProps) {
     phase === "face-drawing" ||
     phase === "seam-drawing";
   const me = {
-    name: currentPlayer?.nickname ?? "Você",
+    name: currentPlayer?.nickname ?? t.common.you,
     avatarUrl: currentPlayer?.avatarUrl,
   };
   const partnerOf = (id: string | undefined) => {
     const p = roomState.players.find((q) =>
       id ? q.id === id : q.id !== playerId,
     );
-    return { name: p?.nickname ?? "Parceiro", avatarUrl: p?.avatarUrl };
+    return { name: p?.nickname ?? t.common.partner, avatarUrl: p?.avatarUrl };
   };
 
   // The pair left to right: player A ("left") is member 0.
@@ -117,7 +122,7 @@ export function GameController(props: GameControllerProps) {
         phase !== "seam-final" && (
           <div className="flex flex-wrap items-center justify-between gap-3">
             <span className="tag min-h-12 px-5 flex items-center font-display font-bold text-lg">
-              Rodada {roomState.round} de {roomState.totalRounds}
+              {t.common.round(roomState.round, roomState.totalRounds)}
             </span>
             <TimerBar endsAt={roomState.phaseEndsAt} />
           </div>
@@ -125,15 +130,13 @@ export function GameController(props: GameControllerProps) {
 
       {notice && (
         <p className="tag self-center px-5 py-3 bg-amber font-semibold text-center">
-          {notice}
+          {noticeText}
         </p>
       )}
 
       {away.length > 0 && phase !== "lobby" && (
         <p className="tag self-center px-5 py-3 text-center">
-          {away.join(", ")}{" "}
-          {away.length === 1 ? "desconectou" : "desconectaram"} — aguardando
-          reconexão...
+          {t.game.away(away)}
         </p>
       )}
 
@@ -156,7 +159,7 @@ export function GameController(props: GameControllerProps) {
               isPublic={roomState.isPublic}
               notice={props.lobbyNotice}
               onStart={props.startGame}
-              error={error}
+              error={errorText}
             />
           )}
 
@@ -203,11 +206,10 @@ export function GameController(props: GameControllerProps) {
           {phase === "drawing" && !pairAssignment && (
             <div className="w-full flex flex-col gap-4">
               <h2 className="text-3xl sm:text-5xl leading-none pr-10">
-                Você é o jurado desta rodada
+                {t.game.judgeTitle}
               </h2>
               <p className="text-lg leading-normal max-w-[52ch]">
-                O número de jogadores é ímpar, então alguém fica de fora a cada
-                rodada. Você vota em todos os desenhos quando o tempo acabar.
+                {t.game.judgeText}
               </p>
             </div>
           )}
