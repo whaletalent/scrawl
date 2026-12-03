@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 Scrawl — a realtime multiplayer party drawing game. Two-workspace npm monorepo:
 
-- `apps/web` — Next.js 15 (App Router) + React 19 + Tailwind v4, built as a **static export** (`output: "export"`) and deployed to GitHub Pages. Port **3000** in dev.
+- `apps/web` — Next.js 16 (App Router) + React 19 + Tailwind v4, built as a **static export** (`output: "export"`) and deployed to GitHub Pages. Port **3000** in dev.
 - `apps/ws-server` — standalone WebSocket server (`ws`) run with `tsx`. Port **8080**.
 
 The WebSocket server is authoritative for game state; all rooms live in memory (`rooms: Map<string, Room>` in `apps/ws-server/src/room-manager.ts`). A restart drops every active game — there is no persistence layer. (The original MVP plan called for Firebase; it was never wired in and was removed. `.env.local` may still hold unused `NEXT_PUBLIC_FIREBASE_*` vars.)
@@ -141,6 +141,7 @@ A fresh socket is anonymous to the server, so slots are reclaimed with a per-pla
 - `room-state` (sent only to the player it concerns) carries `sessionToken`. The client keeps `{ code, token }` in `sessionStorage` (`scrawl-session`) and in a ref inside `use-game-state.ts`.
 - When a socket closes, the server does **not** remove the player: `handleDisconnect` (handlers.ts) marks them `connected: false`, broadcasts `player-connection`, and arms a grace timer (`RECONNECT_GRACE_MS`). Only when it fires does `dropPlayer` run the real removal (`player-left` + `handlePlayerLeft`).
 - The client sends `rejoin { roomCode, token }` on every socket re-open (network blip) and on page load when the stored session matches the URL's room code (reload). The server swaps the socket in, sends `room-state`, then `resyncPlayer` (game-engine) replays whatever the current phase needs (`pair-assigned`, `split-round-start`, `face-round-start`, drawings/results). Those per-player messages carry `submitted` so the UI knows the round's drawing is already in. A canvas in progress survives a socket blip but not a reload.
+- A socket is one player: `rejoin` from a socket already playing as someone else is refused (`rejoin-failed`).
 - `rejoin-failed` → the page falls back to a normal join (or shows an error if it was mid-session). `session-replaced` is sent to the old socket when the same token rejoins from another tab; that tab stops reconnecting so two tabs don't steal the slot back and forth.
 - Never put `token` in anything broadcast — use `publicPlayer` / `publicPlayers` from room-manager.ts to serialize players.
 
@@ -191,7 +192,7 @@ Design: `docs/superpowers/specs/2026-11-21-accounts-profile-home-design.md`. Own
 ## Conventions worth knowing
 
 - Path alias `@/*` maps to `apps/web/src/*` (web only).
-- Anything a client sends is untrusted: `createRoom` sanitizes options, drawings must be `data:image/png;base64,` URLs (`isPngDataUrl` in handlers.ts), messages are capped at `MAX_MESSAGE_BYTES` (app.ts), and every socket has an `error` listener — without it a protocol error from one client crashes the whole server.
+- Anything a client sends is untrusted: `createRoom` sanitizes options, drawings must be `data:image/png;base64,` URLs of at most `MAX_DRAWING_CHARS` (`isPngDataUrl` in handlers.ts), messages are capped at `MAX_MESSAGE_BYTES` (app.ts), and every socket has an `error` listener — without it a protocol error from one client crashes the whole server.
 - Strict TypeScript via `tsconfig.base.json` (`strict: true`, `target: ES2022`).
 - Room codes are 5 chars from `ABCDEFGHJKLMNPQRSTUVWXYZ23456789` (no 0/O/1/I/L confusion).
 - `createRoom` sanitizes everything the client sends: rounds clamp 1–5 (all modes), turn duration 15–300s, unknown `gameMode` → `party`, unknown `faceTemplate` → `random`, non-hex `skinTone` → default. 2-player modes cap the room at 2 players; party and seam at 10.

@@ -41,7 +41,7 @@ The names in parentheses are the modes' names in the Brazilian Portuguese interf
 
 | Library                                     | Why                                                         |
 | ------------------------------------------- | ----------------------------------------------------------- |
-| [Next.js 15](https://nextjs.org) + React 19 | The web app, built as a static export                       |
+| [Next.js 16](https://nextjs.org) + React 19 | The web app, built as a static export                       |
 | [Tailwind CSS 4](https://tailwindcss.com)   | Styling                                                     |
 | HTML5 Canvas                                | Drawing tools: brush, eraser, fill, line, rectangle, circle |
 | [Phosphor Icons](https://phosphoricons.com) | Icons                                                       |

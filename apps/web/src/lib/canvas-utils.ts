@@ -1,7 +1,3 @@
-export function exportCanvasToDataUrl(canvas: HTMLCanvasElement): string {
-  return canvas.toDataURL("image/png");
-}
-
 export function clearCanvas(
   ctx: CanvasRenderingContext2D,
   width: number,

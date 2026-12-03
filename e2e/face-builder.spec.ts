@@ -108,7 +108,13 @@ test("when time runs out every round keeps both parts, even with a guest whose c
   >((resolve) =>
     host.on("websocket", (ws) =>
       ws.on("framereceived", ({ payload }) => {
-        const m = JSON.parse(String(payload));
+        // Only the game socket: `next dev` has its own (HMR) socket on the page.
+        let m;
+        try {
+          m = JSON.parse(String(payload));
+        } catch {
+          return;
+        }
         if (m.type === "face-final-results") resolve(m.drawings);
       }),
     ),
