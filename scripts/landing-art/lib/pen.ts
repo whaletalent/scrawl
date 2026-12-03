@@ -210,7 +210,7 @@ export class Pen {
   async fill(x: number, y: number, color: Ink, { max = 70_000 } = {}) {
     if (!this.inside(x, y)) return;
     await this.ink(color);
-    await this.page.getByTitle("Balde").click();
+    await this.page.getByTitle(TITLE.fill).click();
     this.tool = "fill";
 
     const canvas = this.page.locator("canvas:not([data-desk-trail])");
@@ -255,7 +255,7 @@ export class Pen {
         .join("");
     if (PALETTE.includes(hex)) {
       await this.ink(hex as Ink);
-      await this.page.getByTitle("Balde").click();
+      await this.page.getByTitle(TITLE.fill).click();
       this.tool = "fill";
       await this.page.mouse.click(...at({ x, y }));
     }

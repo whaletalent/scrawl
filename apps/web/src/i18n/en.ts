@@ -411,6 +411,7 @@ export const en = {
     avatarText: (name: string) =>
       `This will be your picture, ${name}. Draw over the face however you like.`,
     changeUsername: "Change username",
+    usernameLabel: "Username",
   },
   profile: {
     title: "Your profile",

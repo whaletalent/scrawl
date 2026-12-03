@@ -9,6 +9,7 @@ import { SKIN_TONES } from "@/components/face-templates";
 import { composeAvatar } from "@/lib/avatar";
 import type { FaceTemplateId } from "@/types/game";
 import { useT } from "@/i18n/provider";
+import type { AccountError } from "@/lib/account";
 
 const TEMPLATES: FaceTemplateId[] = [
   "masculine",
@@ -20,7 +21,7 @@ const TEMPLATES: FaceTemplateId[] = [
 
 interface AvatarEditorProps {
   /** Receives the finished 256×256 PNG; resolves with an error message, or null when saved. */
-  onSave: (png: Blob) => Promise<string | null>;
+  onSave: (png: Blob) => Promise<AccountError | null>;
   saveLabel: string;
 }
 
@@ -31,7 +32,7 @@ export function AvatarEditor({ onSave, saveLabel }: AvatarEditorProps) {
   const [faceTemplate, setFaceTemplate] = useState<FaceTemplateId>("masculine");
   const [skinTone, setSkinTone] = useState<string>(SKIN_TONES[0].color);
   const [saving, setSaving] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<AccountError | "failed" | null>(null);
 
   async function save() {
     const drawing = canvasRef.current?.exportImage();
@@ -42,7 +43,7 @@ export function AvatarEditor({ onSave, saveLabel }: AvatarEditorProps) {
       const png = await composeAvatar(drawing, faceTemplate, skinTone);
       setError(await onSave(png));
     } catch {
-      setError(t.account.avatarFailed);
+      setError("failed");
     }
     setSaving(false);
   }
@@ -108,7 +109,13 @@ export function AvatarEditor({ onSave, saveLabel }: AvatarEditorProps) {
         {saving ? t.gallery.saving : saveLabel}
         <Check aria-hidden="true" weight="bold" size={30} />
       </button>
-      {error && <p className="text-red-600 font-semibold">{error}</p>}
+      {error && (
+        <p className="text-red-600 font-semibold">
+          {error === "failed"
+            ? t.account.avatarFailed
+            : t.account.errors[error]}
+        </p>
+      )}
     </div>
   );
 }

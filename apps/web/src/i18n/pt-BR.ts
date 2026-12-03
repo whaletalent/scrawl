@@ -80,7 +80,7 @@ export const ptBR: Dictionary = {
   },
   game: {
     away: (names) =>
-      `${names.join(", ")} ${names.length === 1 ? "desconectou" : "desconectaram"} — aguardando reconexão...`,
+      `${list(names)} ${names.length === 1 ? "desconectou" : "desconectaram"} — aguardando reconexão...`,
     judgeTitle: "Você é o jurado desta rodada",
     judgeText:
       "O número de jogadores é ímpar, então alguém fica de fora a cada rodada. Você vota em todos os desenhos quando o tempo acabar.",
@@ -141,7 +141,7 @@ export const ptBR: Dictionary = {
     sending: "Enviando seu desenho…",
     timeUpSending: "Tempo esgotado! Enviando seu desenho…",
     timeUpWaitingFor: (names) =>
-      `Tempo esgotado! Esperando o desenho de ${names.join(" e ")}…`,
+      `Tempo esgotado! Esperando o desenho de ${list(names)}…`,
     waitingPartner: "Desenho enviado! Esperando parceiro...",
     waitingOthers: "Desenho enviado! Esperando os outros...",
     submit: "Enviar desenho",
@@ -232,7 +232,7 @@ export const ptBR: Dictionary = {
   },
   results: {
     pairDetail: (names, rounds) =>
-      `${names.join(" e ")}, ${rounds} ${rounds === 1 ? "rodada" : "rodadas"}`,
+      `${list(names)}, ${rounds} ${rounds === 1 ? "rodada" : "rodadas"}`,
     someoneWhoLeft: "Quem saiu",
     none: "Nenhum desenho para mostrar.",
     notSent: "Não enviado",
@@ -381,6 +381,7 @@ export const ptBR: Dictionary = {
     avatarText: (name) =>
       `Vai ser a sua foto, ${name}. Desenhe por cima do rosto como quiser.`,
     changeUsername: "Trocar username",
+    usernameLabel: "Username",
   },
   profile: {
     title: "Seu perfil",

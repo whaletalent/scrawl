@@ -35,8 +35,12 @@ export function GameController(props: GameControllerProps) {
     notice,
   } = props;
   const t = useT();
-  const errorText = error && say(t.errors[error.code], error.params);
-  const noticeText = notice && say(t.notices[notice.code], notice.params);
+  const errorText =
+    error &&
+    say(t.errors[error.code] ?? t.errors["invalid-message"], error.params);
+  const noticeText =
+    notice &&
+    say(t.notices[notice.code] ?? t.notices["others-left"], notice.params);
 
   if (!roomState || !playerId) {
     return (

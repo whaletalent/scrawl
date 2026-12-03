@@ -15,7 +15,7 @@ export default function AvatarPage() {
           saveLabel={t.profile.saveAvatar}
           onSave={async (png) => {
             const failed = await saveAvatar(png);
-            if (failed) return t.account.errors[failed];
+            if (failed) return failed;
             await refresh();
             router.push("/profile/");
             return null;

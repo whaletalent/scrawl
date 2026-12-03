@@ -76,7 +76,7 @@ export default function WelcomePage() {
             <p className="text-lg leading-normal">{t.welcome.usernameText}</p>
             <input
               type="text"
-              placeholder="Username"
+              placeholder={t.welcome.usernameLabel}
               autoFocus
               autoComplete="off"
               maxLength={16}
@@ -85,7 +85,7 @@ export default function WelcomePage() {
                 setUsername(e.target.value);
                 setError(null);
               }}
-              aria-label="Username"
+              aria-label={t.welcome.usernameLabel}
               className="w-full h-14 px-4 bg-soft border-b-4 border-ink font-semibold text-xl text-ink placeholder-faint focus:outline-none focus:border-brand"
             />
             <button
@@ -118,7 +118,7 @@ export default function WelcomePage() {
                   setStep("username");
                   return null;
                 }
-                if (failed) return t.account.errors[failed];
+                if (failed) return failed;
                 await refresh();
                 router.replace("/");
                 return null;
