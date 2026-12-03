@@ -47,5 +47,8 @@ export function projectAvatarUrl(
 ): string | null {
   if (!url || !supabaseUrl) return null;
   const prefix = `${supabaseUrl.replace(/\/+$/, "")}/storage/v1/object/public/avatars/${userId}/`;
-  return url.startsWith(prefix) ? url : null;
+  if (!url.startsWith(prefix)) return null;
+  // A file directly in that folder, as the game server requires
+  // (`isOwnAvatarUrl`): no `../` out of it, no query string, no subfolder.
+  return /^[A-Za-z0-9_-]+\.png$/.test(url.slice(prefix.length)) ? url : null;
 }

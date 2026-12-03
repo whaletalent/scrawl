@@ -127,6 +127,38 @@ test("the same token on a second socket takes over and tells the first to stand 
   );
 });
 
+test("a socket already playing in a room can't take another player's slot", async () => {
+  const roomA = await createRoom(srv.url, 1);
+  const roomB = await createRoom(srv.url, 2);
+  const [a] = roomA.clients;
+  const [, b] = roomB.clients;
+  const tokenA = a.token;
+
+  const refused = a.wait(type("rejoin-failed"));
+  a.send({ type: "rejoin", roomCode: roomB.code, token: b.token });
+  await refused;
+  await sleep(50);
+  assert.ok(!b.seen(type("session-replaced")), "the slot's owner keeps it");
+
+  // `a` is still the player of its own room: once it goes, it is dropped
+  // (and the empty room with it) instead of staying "connected" for good.
+  a.close();
+  await sleep(GRACE + 150);
+  const late = await rejoin(roomA.code, tokenA, "too-late");
+  assert.equal(late.msgs.at(-1).type, "rejoin-failed");
+});
+
+test("a second rejoin with the same token on the same socket is harmless", async () => {
+  const { code, host, guest } = await startedSplitGame();
+  guest.close();
+  const back = await rejoin(code, guest.token);
+  const again = back.wait(type("room-state"));
+  back.send({ type: "rejoin", roomCode: code, token: guest.token });
+  assert.equal((await again).playerId, guest.playerId);
+  assert.ok(!back.seen(type("session-replaced")));
+  assert.ok(!host.seen(type("player-left")));
+});
+
 test("party: rejoin resyncs the pair while drawing and the drawings while voting", async () => {
   config.timeScale = 0.1; // theme-creation 3s, drawing 3s, voting 2s
   try {
