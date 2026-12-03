@@ -71,15 +71,28 @@ export function I18nProvider({ children }: { children: React.ReactNode }) {
     html.lang = locale;
     html.classList.remove("i18n-wait");
     // The <title> comes from the (English) metadata: put it in this language.
-    for (const dict of Object.values(DICTIONARIES)) {
-      const key = (Object.keys(dict.meta) as (keyof Dictionary["meta"])[]).find(
-        (k) => dict.meta[k] === document.title,
-      );
-      if (key) {
-        document.title = DICTIONARIES[locale].meta[key];
-        break;
+    // Next may write it again after this effect (Next 16 applies metadata
+    // late), so keep watching the head while this language is on.
+    const translateTitle = () => {
+      for (const dict of Object.values(DICTIONARIES)) {
+        const key = (
+          Object.keys(dict.meta) as (keyof Dictionary["meta"])[]
+        ).find((k) => dict.meta[k] === document.title);
+        if (key) {
+          const wanted = DICTIONARIES[locale].meta[key];
+          if (document.title !== wanted) document.title = wanted;
+          return;
+        }
       }
-    }
+    };
+    translateTitle();
+    const observer = new MutationObserver(translateTitle);
+    observer.observe(document.head, {
+      childList: true,
+      subtree: true,
+      characterData: true,
+    });
+    return () => observer.disconnect();
   }, [locale, ready, pathname]);
 
   const setLocale = useCallback((next: Locale) => {
