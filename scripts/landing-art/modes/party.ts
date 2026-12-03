@@ -54,9 +54,7 @@ async function join(browser: Browser, names: string[], rounds: number) {
     players.push(p);
   }
   await host.page
-    .getByText(
-      new RegExp(`^(Jogadores|Players) \\(${names.length}/10\\)$`),
-    )
+    .getByText(new RegExp(`^(Jogadores|Players) \\(${names.length}/10\\)$`))
     .waitFor();
   return players;
 }

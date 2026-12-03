@@ -54,7 +54,9 @@ async function landing() {
     locale: "en-US",
   });
   await page.goto(WEB_URL);
-  await page.getByRole("heading", { name: "Scrawl, the drawing party game" }).waitFor();
+  await page
+    .getByRole("heading", { name: "Scrawl, the drawing party game" })
+    .waitFor();
   await page.addStyleTag({ content: "nextjs-portal{display:none!important}" });
   // The words and the crew arrive on load: wait for them to settle.
   await page.waitForTimeout(3000);
@@ -111,12 +113,16 @@ async function patchwork() {
 
     for (const p of players)
       await p.page.getByRole("button", { name: "Send drawing" }).click();
-    await middle.page.getByRole("heading", { name: "The reveal!" }).waitFor(SLOW);
+    await middle.page
+      .getByRole("heading", { name: "The reveal!" })
+      .waitFor(SLOW);
     await middle.page.waitForTimeout(800);
     await shot(middle.page, "reveal.png");
-    await middle.page.getByRole("button", { name: "Play again" }).or(
-      middle.page.getByText("The host can start another game"),
-    ).first().waitFor(SLOW);
+    await middle.page
+      .getByRole("button", { name: "Play again" })
+      .or(middle.page.getByText("The host can start another game"))
+      .first()
+      .waitFor(SLOW);
     await shot(middle.page, "final.png");
   } finally {
     await browser.close();
@@ -141,7 +147,11 @@ async function patchwork() {
     },
   })
     .composite(
-      panels.map((input, i) => ({ input, left: PAD + i * (W + GAP), top: PAD })),
+      panels.map((input, i) => ({
+        input,
+        left: PAD + i * (W + GAP),
+        top: PAD,
+      })),
     )
     .webp({ quality: 82 })
     .toFile(path.join(DOCS, "screens.webp"));
