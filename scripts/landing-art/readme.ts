@@ -25,7 +25,7 @@ import sharp from "sharp";
 import { drawableRects } from "../../apps/web/src/lib/seam-geometry";
 import { PARTY_DESIGNS } from "./art/party";
 import { LOCALE, WEB_URL, enter, roomCode, type Player } from "./lib/game";
-import { Pen } from "./lib/pen";
+import { INK, Pen } from "./lib/pen";
 
 const DOCS = path.resolve("docs");
 const TMP = mkdtempSync(path.join(tmpdir(), "scrawl-readme-"));
@@ -78,6 +78,28 @@ async function drawShare(player: Player, index: number) {
     seed: 900 + index * 17,
     shake: 1.6 + index * 0.4,
   });
+  // The design's halves meet at x 400 with no line between them, which was
+  // fine on Halfsies' separate halves; on one transparent layer a fill would
+  // run from one half into the other. A white edge there keeps each fill in
+  // its half (it is invisible on the white paper).
+  if (x < 400 && right > 400) {
+    await pen.ink(INK.white, 4);
+    await pen.l(400, 120, 400, 320);
+  }
+  // The game keeps a fill inside the area (zone or strip) where it starts, so
+  // a design's fill is repeated in this player's other areas on the same half.
+  // A repeat that lands outside the shape is taken back (`closed`).
+  const fill = pen.fill.bind(pen);
+  pen.fill = async (fx, fy, color, opts) => {
+    await fill(fx, fy, color, opts);
+    const [from, to] = fx < 400 ? [0, 400] : [400, 800];
+    for (const r of rects) {
+      const lo = Math.max(r.x, from);
+      const hi = Math.min(r.x + r.width, to);
+      if (hi - lo < 20) continue;
+      await fill((lo + hi) / 2, fy, color, { closed: true });
+    }
+  };
   await DESIGN.left(pen);
   await DESIGN.right(pen);
 }

@@ -207,7 +207,12 @@ export class Pen {
    * runaway fill is taken back (Face Builder: the game's undo; elsewhere:
    * filling the same spot with the colour it had).
    */
-  async fill(x: number, y: number, color: Ink, { max = 70_000 } = {}) {
+  async fill(
+    x: number,
+    y: number,
+    color: Ink,
+    { max = 70_000, closed = false } = {},
+  ) {
     if (!this.inside(x, y)) return;
     await this.ink(color);
     await this.page.getByTitle(TITLE.fill).click();
@@ -230,21 +235,40 @@ export class Pen {
       const was = (c as unknown as { snap: Uint8ClampedArray }).snap;
       const now = c.getContext("2d")!.getImageData(0, 0, c.width, c.height);
       let n = 0;
+      let edge = false;
       for (let i = 0; i < was.length; i += 4)
         if (
           was[i] !== now.data[i] ||
           was[i + 1] !== now.data[i + 1] ||
           was[i + 2] !== now.data[i + 2] ||
           was[i + 3] !== now.data[i + 3]
-        )
+        ) {
           n++;
-      return n;
+          const row = Math.floor(i / 4 / c.width);
+          if (row === 0 || row === c.height - 1) edge = true;
+        }
+      return { n, edge };
     });
-    if (painted <= max) return;
+    // `closed`: the fill belongs inside a shape, so reaching the top or the
+    // bottom of the paper means it got out.
+    if (painted.n <= max && !(closed && painted.edge)) return;
 
-    this.leaks.push(`${color} at ${x},${y} painted ${painted}px`);
+    this.leaks.push(`${color} at ${x},${y} painted ${painted.n}px`);
     if (this.opts.face) {
       await this.page.getByTitle(TITLE.undo).click();
+      return;
+    }
+    if (before[3] === 0) {
+      // A transparent layer (Patchwork): no colour to fill back with, so put
+      // the pixels from before the fill back as they were.
+      await canvas.evaluate((c: HTMLCanvasElement) => {
+        const was = (c as unknown as { snap: Uint8ClampedArray }).snap;
+        c.getContext("2d")!.putImageData(
+          new ImageData(new Uint8ClampedArray(was), c.width, c.height),
+          0,
+          0,
+        );
+      });
       return;
     }
     const hex =
