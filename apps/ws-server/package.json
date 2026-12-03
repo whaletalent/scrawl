@@ -9,7 +9,7 @@
     "typecheck": "tsc --noEmit -p tsconfig.test.json"
   },
   "dependencies": {
-    "jose": "^6.2.18",
+    "jose": "^6.2.19",
     "ws": "^8.23.1"
   },
   "devDependencies": {
