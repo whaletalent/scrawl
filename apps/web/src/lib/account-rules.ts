@@ -7,31 +7,36 @@
 export const USERNAME_PATTERN = /^[A-Za-z0-9_.]{3,16}$/;
 export const MIN_PASSWORD_LENGTH = 8;
 
-export function validateUsername(username: string): string | null {
-  if (username.length < 3)
-    return "O username precisa ter pelo menos 3 caracteres";
-  if (username.length > 16)
-    return "O username pode ter no máximo 16 caracteres";
-  if (!USERNAME_PATTERN.test(username))
-    return "Use só letras sem acento, números, _ e .";
+/** What is wrong with what was typed; the dictionary words it (`t.account.errors`). */
+export type RuleProblem =
+  | "username-short"
+  | "username-long"
+  | "username-chars"
+  | "password-short"
+  | "password-mismatch"
+  | "email-invalid";
+
+export function validateUsername(username: string): RuleProblem | null {
+  if (username.length < 3) return "username-short";
+  if (username.length > 16) return "username-long";
+  if (!USERNAME_PATTERN.test(username)) return "username-chars";
   return null;
 }
 
 export function validatePassword(
   password: string,
   confirmation: string,
-): string | null {
-  if (password.length < MIN_PASSWORD_LENGTH)
-    return `A senha precisa ter pelo menos ${MIN_PASSWORD_LENGTH} caracteres`;
-  if (password !== confirmation) return "As senhas não são iguais";
+): RuleProblem | null {
+  if (password.length < MIN_PASSWORD_LENGTH) return "password-short";
+  if (password !== confirmation) return "password-mismatch";
   return null;
 }
 
 /** Shape only — nothing ever confirms the address exists. */
-export function validateEmail(email: string): string | null {
+export function validateEmail(email: string): RuleProblem | null {
   const trimmed = email.trim();
   if (trimmed.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed))
-    return "Digite um e-mail válido";
+    return "email-invalid";
   return null;
 }
 

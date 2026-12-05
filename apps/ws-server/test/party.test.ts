@@ -1,6 +1,7 @@
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { startServer } from "./server.js";
+import { SAMPLE_THEMES } from "../src/themes.js";
 import { createRoom, type, IMG, type TestClient, type Msg } from "./client.js";
 
 // Whole games run here, so speed the phases up 50x:
@@ -128,5 +129,29 @@ test("with 4 players theme voting is skipped; with more it is not", async () => 
       `${count} players: ${phases.join(" → ")}`,
     );
     assert.equal(phases.at(-1), "final-results");
+  }
+});
+
+test("when nobody writes a theme, the sample theme is in the host's language", async () => {
+  for (const [locale, expected] of [
+    ["pt-BR", SAMPLE_THEMES["pt-BR"]],
+    ["en", SAMPLE_THEMES.en],
+    // Anything the server doesn't know means English.
+    ["xx", SAMPLE_THEMES.en],
+    [undefined, SAMPLE_THEMES.en],
+  ] as const) {
+    const { clients } = await createRoom(srv.url, 4, {
+      gameMode: "party",
+      totalRounds: 1,
+      turnDuration: 15,
+      locale,
+    });
+    const paired = clients[0].wait(type("pair-assigned"), 5_000);
+    clients[0].send({ type: "start-game" });
+    const { theme } = await paired;
+    assert.ok(
+      expected.includes(theme),
+      `${locale}: "${theme}" is not one of its sample themes`,
+    );
   }
 });

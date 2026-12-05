@@ -5,12 +5,7 @@ import {
   SeamCanvas,
   type SeamCanvasHandle,
 } from "@/components/canvas/seam-canvas";
-
-/** Where each member of a pair / trio draws, left to right. */
-const PLACE: Record<2 | 3, string[]> = {
-  2: ["a parte da esquerda", "a parte da direita"],
-  3: ["a parte da esquerda", "a parte do meio", "a parte da direita"],
-};
+import { useT } from "@/i18n/provider";
 
 interface SeamDrawingPhaseProps {
   round: number;
@@ -49,6 +44,7 @@ export function SeamDrawingPhase({
   initialSubmitted,
   endsAt,
 }: SeamDrawingPhaseProps) {
+  const t = useT();
   const canvasRef = useRef<SeamCanvasHandle>(null);
   const [submitted, setSubmitted] = useState(initialSubmitted ?? false);
   const size = members.length === 3 ? 3 : 2;
@@ -74,7 +70,7 @@ export function SeamDrawingPhase({
       <DrawingHeader
         round={round}
         totalRounds={totalRounds}
-        title="Desenhe na sua faixa!"
+        title={t.seam.title}
         endsAt={endsAt}
       />
 
@@ -91,9 +87,9 @@ export function SeamDrawingPhase({
 
       <DrawingFooter
         me={{
-          name: me?.nickname ?? "Você",
+          name: me?.nickname ?? t.common.you,
           avatarUrl: me?.avatarUrl,
-          part: `Você desenha ${PLACE[size][index] ?? "a sua parte"}`,
+          part: t.seam.youDraw(t.seam.place[size][index] ?? t.seam.yourPart),
         }}
         partners={members
           .map((m, i) => ({ m, i }))
@@ -101,13 +97,13 @@ export function SeamDrawingPhase({
           .map(({ m, i }) => ({
             name: m.nickname,
             avatarUrl: m.avatarUrl,
-            part: `${m.nickname}: ${PLACE[size][i]}`,
+            part: `${m.nickname}: ${t.seam.place[size][i]}`,
             received: received.includes(m.id),
           }))}
         submitted={submitted}
         timeUp={timeUp}
         mineReceived={mineReceived}
-        waiting="Desenho enviado! Esperando os outros grupos..."
+        waiting={t.seam.waitingGroups}
         onSubmit={doSubmit}
       />
     </div>

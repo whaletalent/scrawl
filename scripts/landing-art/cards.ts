@@ -9,6 +9,9 @@
  *
  *   npx tsx scripts/landing-art/cards.ts
  *
+ * Each card is drawn twice: in Portuguese (card-*.png) and in English
+ * (card-*-en.png); the landing shows the one of the page's language.
+ *
  * Needs no server. Re-run it after capture.ts changes the drawings.
  */
 import { readFileSync, writeFileSync } from "node:fs";
@@ -45,31 +48,65 @@ export const CARDS = [
   "drawing-face-4",
 ];
 
-function describe(name: string) {
+type Lang = "pt-BR" | "en";
+
+/** The words on the cards in English (drawings.json is in Portuguese). */
+const EN: Record<string, string> = {
+  "gato astronauta": "astronaut cat",
+  "pizza com pernas": "pizza with legs",
+  "dinossauro de patins": "dinosaur on roller skates",
+  "polvo garçom": "octopus waiter",
+  "tubarão de bicicleta": "shark on a bike",
+  "cacto cabeleireiro": "cactus hairdresser",
+  pirata: "pirate",
+  "pernas de galinha": "chicken legs",
+  robô: "robot",
+  "cauda de sereia": "a mermaid tail",
+  "urso de suéter": "bear in a sweater",
+  foguete: "a rocket",
+  "sujeito de nariz de palhaço": "guy with a clown nose",
+  "monstro de um olho só": "one-eyed monster",
+  "diva de cabelão": "diva with big hair",
+};
+const en = (s: string) => {
+  if (!(s in EN)) throw new Error(`no English for "${s}" in cards.ts`);
+  return EN[s];
+};
+
+/** The mode names, as in apps/web/src/i18n. */
+const MODE = {
+  "pt-BR": { split: "Monstrinho", face: "Caricatura a dois" },
+  en: { split: "Monster Mash", face: "Face Off" },
+};
+
+function describe(name: string, lang: Lang) {
   const d = index[`${name}.png`];
+  const pt = lang === "pt-BR";
   if (d.mode === "party")
     return {
-      line: `Rodada ${((Number(name.at(-1)) - 1) % 3) + 1}`,
-      title: d.theme!,
+      line: `${pt ? "Rodada" : "Round"} ${((Number(name.at(-1)) - 1) % 3) + 1}`,
+      title: pt ? d.theme! : en(d.theme!),
       authors: [d.left!, d.right!],
     };
   if (d.mode === "split-body")
     return {
-      line: "Monstrinho",
-      title: `${d.top} com ${d.bottom}`,
+      line: MODE[lang].split,
+      title: pt
+        ? `${d.top} com ${d.bottom}`
+        : `${en(d.top!)} with ${en(d.bottom!)}`,
       authors: ["Bia", "Léo"],
     };
   return {
-    line: "Caricatura a dois",
-    title: d.subject!,
+    line: MODE[lang].face,
+    title: pt ? d.subject! : en(d.subject!),
     authors: ["Bia", "Léo"],
   };
 }
 
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
 
-function html(name: string) {
-  const { line, title, authors } = describe(name);
+function html(name: string, lang: Lang) {
+  const { line, title, authors } = describe(name, lang);
   const png = readFileSync(path.join(RAW, `${name}.png`)).toString("base64");
   const people = authors
     .map(
@@ -108,20 +145,25 @@ async function main() {
     deviceScaleFactor: 2,
   });
   const meta: Record<string, { text: string; alt: string }> = {};
-  for (const name of CARDS) {
-    await page.setContent(html(name), { waitUntil: "networkidle" });
-    await page.evaluate(() => document.fonts.ready);
-    const file = name.replace("drawing-", "card-");
-    await page
-      .locator(".card")
-      .screenshot({ path: path.join(RAW, `${file}.png`) });
-    const { line, title, authors } = describe(name);
-    meta[file] = {
-      text: title,
-      alt: `${line}: “${title}”, de ${authors.join(" e ")}`,
-    };
-    console.log(`wrote ${file}.png`);
-  }
+  for (const name of CARDS)
+    for (const lang of ["pt-BR", "en"] as const) {
+      await page.setContent(html(name, lang), { waitUntil: "networkidle" });
+      await page.evaluate(() => document.fonts.ready);
+      const file =
+        name.replace("drawing-", "card-") + (lang === "en" ? "-en" : "");
+      await page
+        .locator(".card")
+        .screenshot({ path: path.join(RAW, `${file}.png`) });
+      const { line, title, authors } = describe(name, lang);
+      const by = lang === "en" ? "by" : "de";
+      const and = lang === "en" ? "and" : "e";
+      // The page's alt texts (`landing.legends` in apps/web/src/i18n) say the same.
+      meta[file] = {
+        text: title,
+        alt: `${line}: “${title}”, ${by} ${authors.join(` ${and} `)}`,
+      };
+      console.log(`wrote ${file}.png`);
+    }
   // What the page needs to label each card (its alt text).
   writeFileSync(
     path.join(RAW, "cards.json"),

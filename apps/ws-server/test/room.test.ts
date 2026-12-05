@@ -75,17 +75,22 @@ test("a room that already started cannot be joined", async () => {
   await started;
   const late = await join(srv.url, code, "late");
   assert.equal(late.msgs.at(-1).type, "error");
+  assert.equal(late.msgs.at(-1).code, "room-unavailable");
 });
 
 test("only the host can start, and only with enough players", async () => {
   const { clients } = await createRoom(srv.url, 3, { gameMode: "party" });
   const notHost = clients[1].wait(type("error"));
   clients[1].send({ type: "start-game" });
-  assert.match((await notHost).message, /host/);
+  assert.equal((await notHost).code, "only-host-can-start");
 
   const tooFew = clients[0].wait(type("error"));
   clients[0].send({ type: "start-game" });
-  assert.match((await tooFew).message, /4 jogadores/);
+  const refused = await tooFew;
+  assert.equal(refused.code, "needs-at-least");
+  assert.deepEqual(refused.params, { mode: "party", min: 4 });
+  // The server sends codes, never UI text.
+  assert.equal(refused.message, undefined);
 });
 
 test("players are serialized without their session token", async () => {

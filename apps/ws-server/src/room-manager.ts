@@ -1,5 +1,11 @@
-import type { Room, Player, GameMode, FaceTemplateOption } from "./types.js";
-import { FACE_TEMPLATE_IDS } from "./types.js";
+import type {
+  Room,
+  Player,
+  GameMode,
+  FaceTemplateOption,
+  Locale,
+} from "./types.js";
+import { FACE_TEMPLATE_IDS, LOCALES } from "./types.js";
 import type { Profile } from "./accounts.js";
 import type { WebSocket } from "ws";
 
@@ -66,6 +72,7 @@ export function createRoom(
   skinTone?: string,
   profile?: Profile | null,
   visibility?: unknown,
+  locale?: unknown,
 ): Room {
   const code = generateCode();
   const playerId = crypto.randomUUID();
@@ -122,6 +129,7 @@ export function createRoom(
     game: 0,
     collecting: false,
     stripFrames: new Map(),
+    locale: LOCALES.includes(locale as Locale) ? (locale as Locale) : "en",
   };
 
   rooms.set(code, room);

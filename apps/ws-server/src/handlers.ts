@@ -1,5 +1,5 @@
 import type { WebSocket } from "ws";
-import type { ClientMessage } from "./types.js";
+import type { ClientMessage, ErrorCode, MessageParams } from "./types.js";
 import {
   createRoom,
   joinRoom,
@@ -128,13 +128,18 @@ function handleRejoin(ws: WebSocket, roomCode: string, token: string) {
   publishRooms();
 }
 
+/** Refuses a request: a code (plus params) the client words in the player's language. */
+function sendError(ws: WebSocket, code: ErrorCode, params?: MessageParams) {
+  ws.send(JSON.stringify({ type: "error", code, ...(params && { params }) }));
+}
+
 export function handleConnection(ws: WebSocket) {
   ws.on("message", (raw) => {
     try {
       const msg = JSON.parse(raw.toString()) as ClientMessage;
       handleMessage(ws, msg);
     } catch {
-      ws.send(JSON.stringify({ type: "error", message: "Mensagem inválida" }));
+      sendError(ws, "invalid-message");
     }
   });
 
@@ -292,6 +297,7 @@ function handleCreateRoom(
     msg.skinTone,
     profile,
     msg.visibility,
+    msg.locale,
   );
   const hostId = Array.from(room.players.keys())[0];
   wsToPlayer.set(ws, { playerId: hostId, roomCode: room.code });
@@ -308,12 +314,7 @@ function handleJoinRoom(
 ) {
   const result = joinRoom(roomCode, nickname, ws, profile);
   if (!result) {
-    ws.send(
-      JSON.stringify({
-        type: "error",
-        message: "Sala não encontrada, cheia ou já iniciada",
-      }),
-    );
+    sendError(ws, "room-unavailable");
     return;
   }
 
@@ -342,56 +343,31 @@ function handleStartGame(ws: WebSocket) {
 
   const player = room.players.get(info.playerId);
   if (!player?.isHost) {
-    ws.send(
-      JSON.stringify({
-        type: "error",
-        message: "Só o host pode iniciar o jogo",
-      }),
-    );
+    sendError(ws, "only-host-can-start");
     return;
   }
 
   if (room.gameMode === "split-body") {
     if (room.players.size !== 2) {
-      ws.send(
-        JSON.stringify({
-          type: "error",
-          message: "O modo Monstrinho precisa de exatamente 2 jogadores",
-        }),
-      );
+      sendError(ws, "needs-exactly-two", { mode: "split-body" });
       return;
     }
     startSplitGame(room);
   } else if (room.gameMode === "face-builder") {
     if (room.players.size !== 2) {
-      ws.send(
-        JSON.stringify({
-          type: "error",
-          message: "O modo Caricatura a dois precisa de exatamente 2 jogadores",
-        }),
-      );
+      sendError(ws, "needs-exactly-two", { mode: "face-builder" });
       return;
     }
     startFaceGame(room);
   } else if (room.gameMode === "seam") {
     if (room.players.size < 2) {
-      ws.send(
-        JSON.stringify({
-          type: "error",
-          message: "O modo Emenda precisa de pelo menos 2 jogadores",
-        }),
-      );
+      sendError(ws, "needs-at-least", { mode: "seam", min: 2 });
       return;
     }
     startSeamGame(room);
   } else {
     if (room.players.size < 4) {
-      ws.send(
-        JSON.stringify({
-          type: "error",
-          message: "São necessários pelo menos 4 jogadores para começar",
-        }),
-      );
+      sendError(ws, "needs-at-least", { mode: "party", min: 4 });
       return;
     }
     startGame(room);
@@ -405,13 +381,9 @@ function handlePlayAgain(ws: WebSocket) {
   const info = wsToPlayer.get(ws);
   const room = info && getRoom(info.roomCode);
   if (!info || !room) return;
-  const refuse = (message: string) =>
-    ws.send(JSON.stringify({ type: "error", message }));
-
   if (!room.players.get(info.playerId)?.isHost)
-    return refuse("Só o host pode começar outra partida");
-  if (!FINAL_PHASES.includes(room.phase))
-    return refuse("A partida ainda não terminou");
+    return sendError(ws, "only-host-can-play-again");
+  if (!FINAL_PHASES.includes(room.phase)) return sendError(ws, "game-not-over");
 
   resetForNewGame(room);
   // Scores, round and saved drawings changed: everyone gets the whole state.

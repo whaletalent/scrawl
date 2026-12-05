@@ -6,38 +6,36 @@ import { PencilSimple } from "@phosphor-icons/react";
 import { Avatar } from "@/components/account/avatar";
 import { OwnDrawings } from "@/components/gallery/own-drawings";
 import { signOutHere } from "@/components/account/account-menu";
-import {
-  accountErrorMessage,
-  changePassword,
-  getOwnLogin,
-} from "@/lib/account";
-import { validatePassword } from "@/lib/account-rules";
+import { changePassword, getOwnLogin, type AccountError } from "@/lib/account";
+import { validatePassword, type RuleProblem } from "@/lib/account-rules";
+import { useT } from "@/i18n/provider";
 
 const INPUT =
   "w-full h-13 px-4 bg-soft border-b-4 border-ink font-medium text-lg text-ink placeholder-faint focus:outline-none focus:border-brand";
 
 function PasswordForm() {
+  const t = useT();
   const [password, setPassword] = useState("");
   const [confirmation, setConfirmation] = useState("");
-  const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(
-    null,
-  );
+  const [message, setMessage] = useState<
+    { ok: true } | { ok: false; problem: AccountError | RuleProblem } | null
+  >(null);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     const invalid = validatePassword(password, confirmation);
     if (invalid) {
-      setMessage({ ok: false, text: invalid });
+      setMessage({ ok: false, problem: invalid });
       return;
     }
     const failed = await changePassword(password);
     if (failed) {
-      setMessage({ ok: false, text: accountErrorMessage(failed) });
+      setMessage({ ok: false, problem: failed });
       return;
     }
     setPassword("");
     setConfirmation("");
-    setMessage({ ok: true, text: "Senha trocada" });
+    setMessage({ ok: true });
   }
 
   return (
@@ -46,10 +44,10 @@ function PasswordForm() {
       className="w-full max-w-md flex flex-col gap-3"
       noValidate
     >
-      <h2 className="text-2xl sm:text-3xl">Trocar senha</h2>
+      <h2 className="text-2xl sm:text-3xl">{t.profile.changePassword}</h2>
       <input
         type="password"
-        placeholder="Nova senha"
+        placeholder={t.profile.newPassword}
         autoComplete="new-password"
         value={password}
         onChange={(e) => setPassword(e.target.value)}
@@ -57,7 +55,7 @@ function PasswordForm() {
       />
       <input
         type="password"
-        placeholder="Repita a nova senha"
+        placeholder={t.profile.repeatNewPassword}
         autoComplete="new-password"
         value={confirmation}
         onChange={(e) => setConfirmation(e.target.value)}
@@ -67,13 +65,15 @@ function PasswordForm() {
         type="submit"
         className="press self-start min-h-13 px-6 bg-white border-[3px] border-ink font-display font-extrabold text-xl"
       >
-        Trocar senha
+        {t.profile.changePassword}
       </button>
       {message && (
         <p
           className={`font-semibold ${message.ok ? "text-go" : "text-red-600"}`}
         >
-          {message.text}
+          {message.ok
+            ? t.profile.passwordChanged
+            : t.account.errors[message.problem]}
         </p>
       )}
     </form>
@@ -81,6 +81,7 @@ function PasswordForm() {
 }
 
 export default function ProfilePage() {
+  const t = useT();
   const [login, setLogin] =
     useState<Awaited<ReturnType<typeof getOwnLogin>>>(null);
   useEffect(() => {
@@ -88,7 +89,7 @@ export default function ProfilePage() {
   }, []);
 
   return (
-    <AccountPage for="ready" title="Seu perfil" bare>
+    <AccountPage for="ready" title={t.profile.title} bare>
       {({ profile }) =>
         profile && (
           <div className="w-full flex flex-wrap items-start gap-8">
@@ -103,12 +104,12 @@ export default function ProfilePage() {
               <h1 className="text-3xl sm:text-4xl leading-none [overflow-wrap:anywhere]">
                 {profile.username}
               </h1>
-              {login?.email && <p>{login.email} (só você vê)</p>}
+              {login?.email && <p>{t.profile.emailOnlyYou(login.email)}</p>}
               <Link
                 href="/avatar/"
                 className="press self-stretch min-h-14 px-5 flex items-center justify-between gap-3 bg-ink text-paper font-display font-extrabold text-lg"
               >
-                Redesenhar avatar
+                {t.profile.redrawAvatar}
                 <PencilSimple aria-hidden="true" weight="bold" size={26} />
               </Link>
               <div className="flex gap-6">
@@ -116,13 +117,13 @@ export default function ProfilePage() {
                   href="/"
                   className="min-h-11 flex items-center font-semibold underline"
                 >
-                  Voltar
+                  {t.common.back}
                 </Link>
                 <button
                   onClick={signOutHere}
                   className="min-h-11 font-semibold underline"
                 >
-                  Sair
+                  {t.account.signOut}
                 </button>
               </div>
             </section>

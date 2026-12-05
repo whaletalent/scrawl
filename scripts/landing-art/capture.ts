@@ -24,6 +24,8 @@
  *   npx tsx scripts/landing-art/capture.ts split 4    # only drawing-split-4.png
  *   npx tsx scripts/landing-art/capture.ts face 2 3   # only those faces
  *   npx tsx scripts/landing-art/capture.ts party 5 6  # two themes, quick 4-player round, no screens
+ *   LANDING_ART_LOCALE=en npx tsx scripts/landing-art/capture.ts lobby
+ *                                                     # the lobby in English: screen-lobby-en.png
  *
  * Strokes are seeded, so a rerun draws the same pictures; who gets which
  * side, silhouette or face region is the server's choice. `drawings.json`,
@@ -31,7 +33,7 @@
  */
 import { chromium } from "playwright";
 import { runFace } from "./modes/face";
-import { runParty, runPartyPair } from "./modes/party";
+import { runLobby, runParty, runPartyPair } from "./modes/party";
 import { runSplit } from "./modes/split";
 
 const [mode = "all", ...rest] = process.argv.slice(2);
@@ -40,6 +42,7 @@ const only = rest.map(Number).filter((n) => n > 0);
 async function main() {
   const browser = await chromium.launch();
   try {
+    if (mode === "lobby") await runLobby(browser);
     if (mode === "all" || mode === "split") await runSplit(browser, only);
     if (mode === "all" || mode === "face") await runFace(browser, only);
     if (mode === "all" || mode === "party") {

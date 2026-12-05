@@ -18,6 +18,7 @@ import {
   type Rect,
 } from "@/lib/seam-geometry";
 import { Toolbar } from "./toolbar";
+import { useT } from "@/i18n/provider";
 
 const CANVAS_WIDTH = 800;
 const CANVAS_HEIGHT = 600;
@@ -74,6 +75,7 @@ export const SeamCanvas = forwardRef<SeamCanvasHandle, SeamCanvasProps>(
     { size, index, members, frames, onStripFrame, resync, disabled = false },
     ref,
   ) {
+    const t = useT();
     const { zones } = seamLayout(size);
     const rects = useMemo(() => drawableRects(size, index), [size, index]);
     const myStrips = useMemo(
@@ -226,7 +228,7 @@ export const SeamCanvas = forwardRef<SeamCanvasHandle, SeamCanvasProps>(
                 style={place(zone)}
               >
                 <span className="font-display font-bold text-sm sm:text-lg text-muted text-center break-words min-w-0">
-                  Área de {members[member]?.nickname ?? "parceiro"}
+                  {t.canvas.areaOf(members[member]?.nickname)}
                 </span>
               </div>
             ),

@@ -1,4 +1,5 @@
 "use client";
+import { useT } from "@/i18n/provider";
 import { useEffect, useState } from "react";
 import { Check } from "@phosphor-icons/react";
 import { useAccount } from "@/hooks/use-account";
@@ -29,8 +30,9 @@ interface SaveButtonProps {
   saving: GallerySaving;
 }
 
-/** "Salvar na galeria" under a finished drawing. Only players with an account see it. */
+/** "Save to gallery" under a finished drawing. Only players with an account see it. */
 export function SaveButton({ drawing, compose, saving }: SaveButtonProps) {
+  const t = useT();
   const { status } = useAccount();
   const key = drawingKey(drawing);
   const failure = saving.failed[key];
@@ -45,7 +47,7 @@ export function SaveButton({ drawing, compose, saving }: SaveButtonProps) {
   const busy = attempt !== null && !answered && !saved;
 
   // The request can be lost (the socket dropped) or the answer never come:
-  // don't leave the button on "Salvando..." for ever.
+  // don't leave the button on "Saving..." for ever.
   useEffect(() => {
     if (!busy) return;
     const timer = setTimeout(() => {
@@ -59,7 +61,7 @@ export function SaveButton({ drawing, compose, saving }: SaveButtonProps) {
     return (
       <p className="min-h-12 px-4 flex items-center justify-center gap-2 bg-mint font-display font-bold text-lg">
         <Check aria-hidden="true" weight="bold" size={22} />
-        Salvo na galeria
+        {t.gallery.saved}
       </p>
     );
   if (status !== "ready") return null;
@@ -89,13 +91,11 @@ export function SaveButton({ drawing, compose, saving }: SaveButtonProps) {
         disabled={busy}
         className="press w-full min-h-12 px-4 bg-brand text-white hover:bg-brand-dark disabled:opacity-60 font-display font-bold text-lg"
       >
-        {busy ? "Salvando..." : "Salvar na galeria"}
+        {busy ? t.gallery.saving : t.gallery.save}
       </button>
       {shown && (
         <p className="text-sm font-semibold text-red-600">
-          {shown === "limit"
-            ? "Você já salvou 10 desenhos hoje. Tente amanhã."
-            : "Não deu para salvar. Tente de novo."}
+          {shown === "limit" ? t.gallery.limit : t.gallery.saveFailed}
         </p>
       )}
     </div>

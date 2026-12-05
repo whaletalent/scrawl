@@ -9,9 +9,12 @@ import {
   listDrawings,
   type GalleryDrawing,
 } from "@/lib/gallery";
+import { LanguageSwitcher } from "@/components/brand/language-switcher";
+import { useT } from "@/i18n/provider";
 
 /** Everything players chose to make public, newest first. Open to anyone. */
 export default function GalleryPage() {
+  const t = useT();
   const [drawings, setDrawings] = useState<GalleryDrawing[]>([]);
   const [state, setState] = useState<"loading" | "idle" | "end" | "failed">(
     "loading",
@@ -50,30 +53,31 @@ export default function GalleryPage() {
         <Link href="/">
           <Wordmark large />
         </Link>
-        <Link
-          href="/"
-          className="tag min-h-11 px-4 flex items-center font-semibold hover:text-brand"
-        >
-          Voltar
-        </Link>
+        <div className="flex flex-wrap items-center gap-3">
+          <LanguageSwitcher />
+          <Link
+            href="/"
+            className="tag min-h-11 px-4 flex items-center font-semibold hover:text-brand"
+          >
+            {t.common.back}
+          </Link>
+        </div>
       </header>
       <div className="sheet flex flex-col gap-7 p-6 sm:p-12">
         <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-3 pr-10">
-          <h1 className="text-5xl sm:text-7xl leading-none">Galeria</h1>
+          <h1 className="text-5xl sm:text-7xl leading-none">
+            {t.galleryPage.title}
+          </h1>
           <p className="text-lg leading-normal max-w-[40ch]">
-            Os desenhos que os jogadores salvaram no fim das partidas, do mais
-            novo para o mais antigo.
+            {t.galleryPage.intro}
           </p>
         </div>
 
         {drawings.length === 0 && state === "end" && (
-          <p className="text-muted">
-            Ninguém salvou um desenho ainda. Jogue uma partida e salve o
-            primeiro.
-          </p>
+          <p className="text-muted">{t.galleryPage.empty}</p>
         )}
         {state === "failed" && (
-          <p className="text-muted">Não deu para carregar a galeria agora.</p>
+          <p className="text-muted">{t.galleryPage.loadFailed}</p>
         )}
 
         <ul className="grid grid-cols-[repeat(auto-fill,minmax(9.5rem,1fr))] sm:grid-cols-[repeat(auto-fill,minmax(12rem,1fr))] gap-x-5 gap-y-6">
@@ -87,13 +91,15 @@ export default function GalleryPage() {
           ))}
         </ul>
 
-        {state === "loading" && <p className="text-muted">Carregando...</p>}
+        {state === "loading" && (
+          <p className="text-muted">{t.common.loading}</p>
+        )}
         {(state === "idle" || state === "failed") && (
           <button
             onClick={() => loadMore(drawings.length)}
             className="press self-center min-h-12 px-6 bg-brand text-white hover:bg-brand-dark font-display font-bold text-lg"
           >
-            {state === "failed" ? "Tentar de novo" : "Carregar mais"}
+            {state === "failed" ? t.galleryPage.retry : t.galleryPage.more}
           </button>
         )}
       </div>
@@ -106,7 +112,7 @@ export default function GalleryPage() {
           <div
             role="dialog"
             aria-modal="true"
-            aria-label={`Desenho de ${authorsLabel(selected)}`}
+            aria-label={t.reveal.drawingBy([authorsLabel(selected)])}
             className="taped w-full max-w-2xl bg-paper-deep shadow-hard-lg px-4 sm:px-6 pt-9 pb-5 flex flex-col gap-4"
             onClick={(e) => e.stopPropagation()}
           >
@@ -120,7 +126,7 @@ export default function GalleryPage() {
                 autoFocus
                 className="press min-h-11 px-5 bg-brand text-white hover:bg-brand-dark font-display font-bold"
               >
-                Fechar
+                {t.galleryPage.close}
               </button>
             </div>
           </div>

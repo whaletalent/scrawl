@@ -3,14 +3,17 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useGameState, readSession } from "@/hooks/use-game-state";
 import { GameController } from "@/components/game/game-controller";
-import { validateNickname } from "@/lib/room-utils";
+import { validateNickname, type NicknameProblem } from "@/lib/room-utils";
 import { BASE_PATH, NEW_ROOM, roomPath } from "@/lib/routes";
 import { useAccount } from "@/hooks/use-account";
 import { getAccessToken } from "@/lib/account";
 import { isOpen, onClose, onOpen } from "@/lib/ws-client";
 import type { GameMode } from "@/types/game";
+import { useT } from "@/i18n/provider";
+import { browserLocale } from "@/i18n/locales";
 
 export function RoomClient() {
+  const t = useT();
   const router = useRouter();
   // "new" to create a room, otherwise the code of the room to join.
   const code = useSearchParams().get("code")?.trim() ?? "";
@@ -43,7 +46,9 @@ export function RoomClient() {
   // page, so they have no nickname yet — ask before joining.
   const [askNickname, setAskNickname] = useState(false);
   const [nickname, setNickname] = useState("");
-  const [nicknameError, setNicknameError] = useState<string | null>(null);
+  const [nicknameError, setNicknameError] = useState<NicknameProblem | null>(
+    null,
+  );
 
   useEffect(() => {
     if (!code) {
@@ -126,6 +131,8 @@ export function RoomClient() {
         skinTone,
         accessToken,
         wantsPublic.current ? "public" : "private",
+        // The language of the text the server writes for this room (a sample theme).
+        browserLocale(),
       );
     } else {
       gameState.joinRoom(code, nickname, accessToken);
@@ -142,7 +149,7 @@ export function RoomClient() {
   // the host wait for strangers who will never see it.
   const lobbyNotice =
     wantsPublic.current && gameState.roomState?.isPublic === false
-      ? "Não deu para confirmar sua conta agora, então a sala ficou privada. Convide pelo link."
+      ? t.room.madePrivate
       : undefined;
 
   // The host lands on ?code=new; once the server assigns the real code,
@@ -177,17 +184,17 @@ export function RoomClient() {
         <div className="sheet w-full max-w-lg flex flex-col gap-5 p-7 sm:p-12">
           <h1 className="text-4xl sm:text-5xl leading-none pr-10">
             {code === NEW_ROOM ? (
-              "Criar sala"
+              t.room.create
             ) : (
               <>
-                Entrar na sala{" "}
+                {t.room.joinRoom}{" "}
                 <span className="text-brand">{code.toUpperCase()}</span>
               </>
             )}
           </h1>
           <input
             type="text"
-            placeholder="Seu apelido"
+            placeholder={t.nickname.placeholder}
             value={nickname}
             autoFocus
             onChange={(e) => {
@@ -196,17 +203,19 @@ export function RoomClient() {
             }}
             onKeyDown={(e) => e.key === "Enter" && submitNickname()}
             maxLength={16}
-            aria-label="Seu apelido"
+            aria-label={t.nickname.placeholder}
             className="w-full h-14 px-4 bg-soft border-b-4 border-ink font-semibold text-xl text-ink placeholder-faint focus:outline-none focus:border-brand"
           />
           <button
             onClick={submitNickname}
             className="press min-h-15 px-7 bg-brand text-white hover:bg-brand-dark font-display font-extrabold text-2xl"
           >
-            Entrar
+            {t.room.join}
           </button>
           {nicknameError && (
-            <p className="text-red-600 font-semibold">{nicknameError}</p>
+            <p className="text-red-600 font-semibold">
+              {t.nickname[nicknameError]}
+            </p>
           )}
         </div>
       </main>

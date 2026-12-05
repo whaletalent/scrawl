@@ -56,7 +56,7 @@ test("only the host can ask for another game", async () => {
   const [host, guest] = clients;
   const refused = guest.wait(type("error"));
   guest.send({ type: "play-again" });
-  assert.match((await refused).message, /host/);
+  assert.equal((await refused).code, "only-host-can-play-again");
   await sleep(50);
   assert.ok(!host.seen(phase("lobby")));
 });

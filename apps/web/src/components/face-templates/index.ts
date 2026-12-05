@@ -16,24 +16,28 @@ const FACE_TEMPLATES: Record<
   "robot-face": RobotFaceTemplate,
 };
 
-export const FACE_TEMPLATE_LABELS: Record<FaceTemplateOption, string> = {
-  random: "Aleatório",
-  masculine: "Masculino",
-  feminine: "Feminino",
-  monster: "Monstro",
-  "alien-face": "Alien",
-  "robot-face": "Robô",
-};
+/** The frame choices, in order; their names are in the dictionary (`t.faceTemplates`). */
+export const FACE_TEMPLATE_OPTIONS: readonly FaceTemplateOption[] = [
+  "random",
+  "masculine",
+  "feminine",
+  "monster",
+  "alien-face",
+  "robot-face",
+];
 
+/** Names in the dictionary (`t.skinTones`). */
 export const SKIN_TONES = [
-  { id: "light", color: "#FDDCB5", label: "Claro" },
-  { id: "medium-light", color: "#E8B88A", label: "Medio claro" },
-  { id: "medium", color: "#C68642", label: "Medio" },
-  { id: "medium-dark", color: "#8D5524", label: "Medio escuro" },
-  { id: "dark", color: "#5C3317", label: "Escuro" },
-  { id: "green", color: "#6B8E23", label: "Verde" },
-  { id: "blue", color: "#4682B4", label: "Azul" },
+  { id: "light", color: "#FDDCB5" },
+  { id: "medium-light", color: "#E8B88A" },
+  { id: "medium", color: "#C68642" },
+  { id: "medium-dark", color: "#8D5524" },
+  { id: "dark", color: "#5C3317" },
+  { id: "green", color: "#6B8E23" },
+  { id: "blue", color: "#4682B4" },
 ] as const;
+
+export type SkinToneId = (typeof SKIN_TONES)[number]["id"];
 
 export function getFaceTemplate(id: FaceTemplateId) {
   return FACE_TEMPLATES[id];

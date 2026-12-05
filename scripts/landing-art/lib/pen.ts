@@ -19,6 +19,25 @@ import {
   zigzag,
   type Pt,
 } from "./paths";
+import { LOCALE } from "./game";
+
+/** The toolbar's button titles in the tabs' language (apps/web/src/i18n). */
+const TITLE =
+  LOCALE === "en"
+    ? {
+        fill: "Fill",
+        undo: "Undo (Ctrl+Z)",
+        Linha: "Line",
+        Retângulo: "Rectangle",
+        Círculo: "Circle",
+      }
+    : {
+        fill: "Balde",
+        undo: "Desfazer (Ctrl+Z)",
+        Linha: "Linha",
+        Retângulo: "Retângulo",
+        Círculo: "Círculo",
+      };
 
 /** The toolbar's palette, in the order the colour buttons appear. */
 export const INK = {
@@ -64,6 +83,8 @@ const AREAS: Record<Side, { x: number; y: number; w: number; h: number }> = {
 export interface PenOptions {
   /** Party: this player's zone and the middle strip; Split Body: their half. */
   side?: Side;
+  /** Any other paper (Emenda): the box the strokes stay in, in logical pixels. */
+  area?: { x: number; y: number; w: number; h: number };
   /** Face Builder: strokes are limited to the region chosen with `region()`. */
   face?: boolean;
   seed: number;
@@ -87,7 +108,7 @@ export class Pen {
     private readonly opts: PenOptions,
   ) {
     this.rand = rng(opts.seed);
-    const area = opts.side ? AREAS[opts.side] : null;
+    const area = opts.area ?? (opts.side ? AREAS[opts.side] : null);
     this.inside = area
       ? (x, y) =>
           x > area.x + 1 &&
@@ -186,10 +207,15 @@ export class Pen {
    * runaway fill is taken back (Face Builder: the game's undo; elsewhere:
    * filling the same spot with the colour it had).
    */
-  async fill(x: number, y: number, color: Ink, { max = 70_000 } = {}) {
+  async fill(
+    x: number,
+    y: number,
+    color: Ink,
+    { max = 70_000, closed = false } = {},
+  ) {
     if (!this.inside(x, y)) return;
     await this.ink(color);
-    await this.page.getByTitle("Balde").click();
+    await this.page.getByTitle(TITLE.fill).click();
     this.tool = "fill";
 
     const canvas = this.page.locator("canvas:not([data-desk-trail])");
@@ -209,21 +235,40 @@ export class Pen {
       const was = (c as unknown as { snap: Uint8ClampedArray }).snap;
       const now = c.getContext("2d")!.getImageData(0, 0, c.width, c.height);
       let n = 0;
+      let edge = false;
       for (let i = 0; i < was.length; i += 4)
         if (
           was[i] !== now.data[i] ||
           was[i + 1] !== now.data[i + 1] ||
           was[i + 2] !== now.data[i + 2] ||
           was[i + 3] !== now.data[i + 3]
-        )
+        ) {
           n++;
-      return n;
+          const row = Math.floor(i / 4 / c.width);
+          if (row === 0 || row === c.height - 1) edge = true;
+        }
+      return { n, edge };
     });
-    if (painted <= max) return;
+    // `closed`: the fill belongs inside a shape, so reaching the top or the
+    // bottom of the paper means it got out.
+    if (painted.n <= max && !(closed && painted.edge)) return;
 
-    this.leaks.push(`${color} at ${x},${y} painted ${painted}px`);
+    this.leaks.push(`${color} at ${x},${y} painted ${painted.n}px`);
     if (this.opts.face) {
-      await this.page.getByTitle("Desfazer (Ctrl+Z)").click();
+      await this.page.getByTitle(TITLE.undo).click();
+      return;
+    }
+    if (before[3] === 0) {
+      // A transparent layer (Patchwork): no colour to fill back with, so put
+      // the pixels from before the fill back as they were.
+      await canvas.evaluate((c: HTMLCanvasElement) => {
+        const was = (c as unknown as { snap: Uint8ClampedArray }).snap;
+        c.getContext("2d")!.putImageData(
+          new ImageData(new Uint8ClampedArray(was), c.width, c.height),
+          0,
+          0,
+        );
+      });
       return;
     }
     const hex =
@@ -234,7 +279,7 @@ export class Pen {
         .join("");
     if (PALETTE.includes(hex)) {
       await this.ink(hex as Ink);
-      await this.page.getByTitle("Balde").click();
+      await this.page.getByTitle(TITLE.fill).click();
       this.tool = "fill";
       await this.page.mouse.click(...at({ x, y }));
     }
@@ -249,7 +294,7 @@ export class Pen {
     to: Pt,
   ) {
     await this.ink(color, size);
-    await this.page.getByTitle(kind).click();
+    await this.page.getByTitle(TITLE[kind]).click();
     this.tool = "fill"; // anything but "brush": the next ink() re-selects it
     const at = await this.toPage();
     await this.page.mouse.move(...at(from));

@@ -69,6 +69,8 @@ const CUTS = {
     paperCorner: 108,
   },
 };
+// The English lobby (capture.ts lobby, LANDING_ART_LOCALE=en) has the same layout.
+CUTS["screen-lobby-en.png"] = CUTS["screen-lobby.png"];
 
 const DESK = [0xd6, 0x3c, 0x17];
 

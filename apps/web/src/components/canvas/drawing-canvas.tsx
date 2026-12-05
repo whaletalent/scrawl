@@ -2,6 +2,7 @@
 import { useCanvas } from "@/hooks/use-canvas";
 import { Toolbar } from "./toolbar";
 import React, { forwardRef, useImperativeHandle } from "react";
+import { useT } from "@/i18n/provider";
 
 interface DrawingCanvasProps {
   side: "left" | "right" | "top" | "bottom" | "full";
@@ -16,6 +17,7 @@ export const DrawingCanvas = forwardRef<
   DrawingCanvasHandle,
   DrawingCanvasProps
 >(function DrawingCanvas({ side, silhouetteOverlay }, ref) {
+  const t = useT();
   const {
     canvasRef,
     tool,
@@ -91,7 +93,7 @@ export const DrawingCanvas = forwardRef<
               }
             >
               <span className="font-display font-bold text-lg text-muted text-center">
-                Área do parceiro
+                {t.canvas.partnerArea}
               </span>
             </div>
           </>
@@ -111,14 +113,14 @@ export const DrawingCanvas = forwardRef<
               }
             >
               <span className="font-display font-bold text-lg text-muted text-center">
-                Área do parceiro
+                {t.canvas.partnerArea}
               </span>
             </div>
             <span
               className="absolute left-2 px-2 py-0.5 bg-brand text-white font-display font-bold text-xs pointer-events-none"
               style={side === "top" ? { top: 6 } : { bottom: 6 }}
             >
-              SUA ÁREA
+              {t.canvas.yourArea}
             </span>
           </>
         )}

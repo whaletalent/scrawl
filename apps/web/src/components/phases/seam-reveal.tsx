@@ -1,4 +1,6 @@
 "use client";
+import { useT } from "@/i18n/provider";
+import type { Dictionary } from "@/i18n/en";
 import type { Player, SeamDrawing } from "@/types/game";
 import { StackedDrawing } from "@/components/canvas/stacked-drawing";
 import {
@@ -10,39 +12,38 @@ import { ShareCard } from "@/components/share/share-card";
 import { composeSeamDrawing } from "@/lib/compose-drawing";
 import { PairCard, PairResults, PLAYER_FILL } from "./pair-results";
 
-const PLACE: Record<2 | 3, string[]> = {
-  2: ["esquerda", "direita"],
-  3: ["esquerda", "meio", "direita"],
-};
-
 const sizeOf = (d: SeamDrawing): 2 | 3 => (d.memberIds.length === 3 ? 3 : 2);
 
 /** The group's picture: every layer that came, blank where one didn't. */
 function Picture({ drawing }: { drawing: SeamDrawing }) {
+  const t = useT();
   return (
     <StackedDrawing
       layers={drawing.layers}
       frames={drawing.stripFrames}
       size={sizeOf(drawing)}
-      alt={`Desenho de ${drawing.memberNames.join(" + ")}`}
+      alt={t.reveal.drawingBy(drawing.memberNames)}
       className="border-2 border-soft-strong"
     />
   );
 }
 
 /** Who drew which part, left to right, in the result cards' colours. */
-const partsOf = (d: SeamDrawing) =>
+const partsOf = (d: SeamDrawing, t: Dictionary) =>
   d.memberNames.map((name, i) => ({
     name,
     fill: PLAYER_FILL[i] ?? PLAYER_FILL[0],
-    what: PLACE[sizeOf(d)][i] ?? "",
+    what: t.results.seamPlace[sizeOf(d)][i] ?? "",
   }));
 
 /** After each Emenda round: every group's picture of the round, as taped cards. */
 export function SeamRoundReveal({ drawings }: { drawings: SeamDrawing[] }) {
+  const t = useT();
   return (
     <div className="w-full flex flex-col gap-8">
-      <h2 className="text-4xl sm:text-6xl leading-none pr-10">Revelação!</h2>
+      <h2 className="text-4xl sm:text-6xl leading-none pr-10">
+        {t.reveal.title}
+      </h2>
 
       <div className="grid grid-cols-[repeat(auto-fit,minmax(16rem,1fr))] items-start gap-x-6 gap-y-9">
         {drawings.map((drawing) => (
@@ -52,7 +53,7 @@ export function SeamRoundReveal({ drawings }: { drawings: SeamDrawing[] }) {
           >
             <Picture drawing={drawing} />
             <dl className="flex flex-col gap-2">
-              {partsOf(drawing).map((p, i) => (
+              {partsOf(drawing, t).map((p, i) => (
                 <div key={i} className="flex flex-wrap items-baseline gap-x-2">
                   <dt className={`px-2 font-display font-bold ${p.fill}`}>
                     {p.name}
@@ -82,10 +83,9 @@ export function SeamFinal({
   isHost: boolean;
   onPlayAgain: () => void;
 }) {
+  const t = useT();
   if (drawings.length === 0) {
-    return (
-      <p className="sheet px-8 py-6 text-muted">Nenhum desenho para mostrar.</p>
-    );
+    return <p className="sheet px-8 py-6 text-muted">{t.results.none}</p>;
   }
   // The rounds played: a game cut short by players leaving has fewer.
   const rounds = Math.max(...drawings.map((d) => d.round));
@@ -96,14 +96,14 @@ export function SeamFinal({
 
   return (
     <PairResults
-      mode="Fim de jogo"
-      detail={`Emenda, ${rounds} ${rounds === 1 ? "rodada" : "rodadas"}, ${played} ${played === 1 ? "jogador" : "jogadores"}`}
+      mode={t.score.gameOver}
+      detail={t.score.detail(t.modes.seam.name, rounds, played)}
       players={players}
       rounds={rounds}
       isHost={isHost}
       onPlayAgain={onPlayAgain}
-      title={`Vocês emendaram ${drawings.length} ${drawings.length === 1 ? "desenho" : "desenhos"}`}
-      summary="Cada um desenhou escondido na sua faixa, e só as emendas com o vizinho eram vistas ao vivo."
+      title={t.results.seamTitle(drawings.length)}
+      summary={t.results.seamSummary}
     >
       {ordered.map((drawing) => (
         <PairCard
@@ -111,7 +111,7 @@ export function SeamFinal({
           round={drawing.round}
           total={rounds}
           picture={<Picture drawing={drawing} />}
-          parts={partsOf(drawing)}
+          parts={partsOf(drawing, t)}
           footer={
             <>
               <div className="flex-1 min-w-0">

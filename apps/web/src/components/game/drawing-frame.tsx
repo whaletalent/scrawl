@@ -8,6 +8,7 @@ import {
 } from "@phosphor-icons/react";
 import { TimerBar } from "./timer-bar";
 import { Avatar } from "@/components/account/avatar";
+import { useT } from "@/i18n/provider";
 
 /**
  * The top of every drawing screen: a way out, the round and what to draw on
@@ -24,15 +25,16 @@ export function DrawingHeader({
   totalRounds: number;
   /** What to draw (the theme), or the mode's instruction. */
   title: string;
-  /** Read before the title by screen readers only ("Desenhe: "). */
+  /** Read before the title by screen readers only ("Draw: "). */
   srPrefix?: string;
   endsAt: number;
 }) {
+  const t = useT();
   return (
     <header className="w-full flex flex-wrap items-center justify-between gap-4">
       <Link
         href="/"
-        aria-label="Sair da sala"
+        aria-label={t.lobby.leave}
         className="tag press w-12 h-12 sm:w-15 sm:h-15 grid place-items-center text-brand"
       >
         <ArrowLeft aria-hidden="true" weight="bold" size={30} />
@@ -41,7 +43,7 @@ export function DrawingHeader({
       <div className="order-3 sm:order-none flex-[1_1_100%] sm:flex-[1_1_26rem] max-w-3xl flex flex-wrap shadow-hard">
         <p className="min-h-13 sm:min-h-15 px-5 flex items-center gap-2.5 bg-ink text-paper font-display font-bold text-lg sm:text-xl">
           <PencilSimple aria-hidden="true" weight="bold" size={24} />
-          Rodada {round} de {totalRounds}
+          {t.common.round(round, totalRounds)}
         </p>
         <h2 className="flex-[1_1_14rem] min-h-13 sm:min-h-15 px-5 sm:px-6 py-2 flex items-center bg-blush text-2xl sm:text-[1.75rem] leading-tight break-words">
           {srPrefix && <span className="sr-only">{srPrefix}</span>}
@@ -57,17 +59,11 @@ export function DrawingHeader({
 export interface DrawingPart {
   name: string;
   avatarUrl?: string | null;
-  /** "metade esquerda", "cabeça e tronco"… */
+  /** "left half", "head and body"… */
   part: React.ReactNode;
 }
 
 type Status = "drawing" | "sending" | "received";
-
-const STATUS_LABEL: Record<Status, string> = {
-  drawing: "desenhando",
-  sending: "enviando…",
-  received: "recebido",
-};
 
 function Spinner({ size = 18 }: { size?: number }) {
   return (
@@ -81,6 +77,7 @@ function Spinner({ size = 18 }: { size?: number }) {
 }
 
 function StatusBadge({ status }: { status: Status }) {
+  const t = useT();
   return (
     <span
       className={`inline-flex items-center gap-1 px-1.5 text-sm font-semibold ${
@@ -95,14 +92,14 @@ function StatusBadge({ status }: { status: Status }) {
         <Check aria-hidden="true" weight="bold" size={16} />
       )}
       {status === "sending" && <Spinner size={16} />}
-      {STATUS_LABEL[status]}
+      {t.drawing.status[status]}
     </span>
   );
 }
 
 /**
  * The bottom of every drawing screen: who draws which part and whether the
- * server has each drawing yet, and the send button. "Recebido" only shows
+ * server has each drawing yet, and the send button. "Received" only shows
  * once the server has confirmed it (`drawing-received`), never on sending.
  */
 export function DrawingFooter({
@@ -126,6 +123,7 @@ export function DrawingFooter({
   waiting: string;
   onSubmit: () => void;
 }) {
+  const t = useT();
   const myStatus: Status = mineReceived
     ? "received"
     : submitted || timeUp
@@ -139,9 +137,7 @@ export function DrawingFooter({
   const status = !mineReceived ? (
     <>
       <Spinner size={22} />
-      {timeUp
-        ? "Tempo esgotado! Enviando seu desenho…"
-        : "Enviando seu desenho…"}
+      {timeUp ? t.drawing.timeUpSending : t.drawing.sending}
     </>
   ) : missing.length > 0 ? (
     <>
@@ -151,10 +147,10 @@ export function DrawingFooter({
         <Check aria-hidden="true" weight="bold" size={22} />
       )}
       {timeUp
-        ? `Tempo esgotado! Esperando o desenho de ${missing.join(" e ")}…`
+        ? t.drawing.timeUpWaitingFor(missing)
         : partners.length === 1
-          ? "Desenho enviado! Esperando parceiro..."
-          : "Desenho enviado! Esperando os outros..."}
+          ? t.drawing.waitingPartner
+          : t.drawing.waitingOthers}
     </>
   ) : (
     <>
@@ -190,7 +186,7 @@ export function DrawingFooter({
           onClick={onSubmit}
           className="press max-sm:w-full flex-[0_1_22.5rem] min-h-15 sm:min-h-17 px-7 flex items-center justify-between gap-4 bg-brand text-white hover:bg-brand-dark font-display font-extrabold text-2xl sm:text-[1.75rem]"
         >
-          Enviar desenho
+          {t.drawing.submit}
           <Check aria-hidden="true" weight="bold" size={30} />
         </button>
       ) : (

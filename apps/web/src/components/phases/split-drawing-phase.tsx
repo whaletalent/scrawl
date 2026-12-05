@@ -7,6 +7,7 @@ import {
 } from "@/components/canvas/drawing-canvas";
 import { getSilhouette } from "@/components/silhouettes";
 import type { SilhouetteId } from "@/types/game";
+import { useT } from "@/i18n/provider";
 
 interface SplitDrawingPhaseProps {
   round: number;
@@ -41,6 +42,7 @@ export function SplitDrawingPhase({
   me,
   partner,
 }: SplitDrawingPhaseProps) {
+  const t = useT();
   const canvasRef = useRef<DrawingCanvasHandle>(null);
   const [submitted, setSubmitted] = useState(initialSubmitted ?? false);
 
@@ -65,15 +67,15 @@ export function SplitDrawingPhase({
   }
 
   const Silhouette = getSilhouette(silhouetteId);
-  const mine = side === "top" ? "cabeça e tronco" : "pernas e pés";
-  const theirs = side === "top" ? "pernas e pés" : "cabeça e tronco";
+  const mine = side === "top" ? t.split.top : t.split.bottom;
+  const theirs = side === "top" ? t.split.bottom : t.split.top;
 
   return (
     <div className="flex flex-col items-center gap-5 w-full">
       <DrawingHeader
         round={round}
         totalRounds={totalRounds}
-        title="Complete o personagem!"
+        title={t.split.title}
         endsAt={endsAt}
       />
 
@@ -88,7 +90,7 @@ export function SplitDrawingPhase({
           ...me,
           part: (
             <>
-              Você desenha: <strong className="text-brand">{mine}</strong>
+              {t.face.youDraw} <strong className="text-brand">{mine}</strong>
             </>
           ),
         }}
@@ -102,7 +104,7 @@ export function SplitDrawingPhase({
         submitted={submitted}
         timeUp={timeUp}
         mineReceived={mineReceived}
-        waiting="Desenho enviado! Esperando parceiro..."
+        waiting={t.drawing.waitingPartner}
         onSubmit={handleSubmit}
       />
     </div>

@@ -9,6 +9,15 @@ import type { Browser, Page } from "playwright";
 import { format } from "prettier";
 
 export const WEB_URL = process.env.LANDING_ART_WEB ?? "http://localhost:3103";
+/**
+ * The tabs' browser language. The scripts find buttons by their Portuguese
+ * words, so games are played in pt-BR; `capture.ts lobby en` takes the one
+ * English screen the landing shows (`-en`).
+ */
+export const LOCALE = process.env.LANDING_ART_LOCALE === "en" ? "en" : "pt-BR";
+/** The file name of a screen in this run's language: `screen-lobby-en.png` in English. */
+export const inLocale = (file: string) =>
+  LOCALE === "en" ? file.replace(/\.png$/, "-en.png") : file;
 /** Run from the repo root, like every other script here. */
 // Raw captures stay out of the site: compose.mjs turns them into what ships.
 export const OUT_DIR = path.resolve("scripts/landing-art/captures");
@@ -25,7 +34,7 @@ export interface Player {
 }
 
 export interface RoomOptions {
-  gameMode: "party" | "split-body" | "face-builder";
+  gameMode: "party" | "split-body" | "face-builder" | "seam";
   totalRounds?: number;
   turnDuration?: number;
   faceTemplate?: string;
@@ -44,6 +53,7 @@ export async function enter(
   const context = await browser.newContext({
     viewport: { width: 1440, height: 900 },
     deviceScaleFactor: 2,
+    locale: LOCALE,
   });
   const storage: Record<string, string> = { "scrawl-nickname": name };
   if (options) {

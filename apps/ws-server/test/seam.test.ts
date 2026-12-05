@@ -247,10 +247,9 @@ test("needs 2 players, and holds at most 10", async () => {
   const { code, clients } = await seamRoom(1);
   const refused = clients[0].wait(type("error"));
   clients[0].send({ type: "start-game" });
-  assert.equal(
-    (await refused).message,
-    "O modo Emenda precisa de pelo menos 2 jogadores",
-  );
+  const { code: why, params } = await refused;
+  assert.equal(why, "needs-at-least");
+  assert.deepEqual(params, { mode: "seam", min: 2 });
 
   for (let i = 1; i < 10; i++) {
     const c = await join(srv.url, code, `p${i}`);
@@ -301,7 +300,7 @@ test("leaving: in a 2-player room, a partner leaving ends the game", async () =>
   const final = host.wait(type("seam-final-results"));
   const finalPhase = host.wait(phase("seam-final"));
   guest.close();
-  assert.ok((await notice).message);
+  assert.equal((await notice).code, "others-left");
   // Round 1 never finished, so there is nothing to show.
   assert.equal((await final).drawings.length, 0);
   await finalPhase;
@@ -324,7 +323,7 @@ test("leaving: a leave during the reveal that leaves fewer than 2 ends in seam-f
   const final = host.wait(type("seam-final-results"));
   const finalPhase = host.wait(phase("seam-final"));
   guest.close();
-  assert.ok((await notice).message);
+  assert.equal((await notice).code, "others-left");
   const { drawings } = await final;
   assert.equal(drawings.length, 1, "round 1 was revealed, so it stays");
   assert.equal(drawings[0].round, 1);

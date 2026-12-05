@@ -1,8 +1,9 @@
 "use client";
+import { useT } from "@/i18n/provider";
 import { useRef, useEffect } from "react";
 import { loadFaceTemplateImage, loadImage } from "@/lib/face-compose";
 import { FACE_REGIONS } from "@/lib/face-regions";
-import type { FaceDrawing, Player } from "@/types/game";
+import type { FaceDrawing, FaceRegionId, Player } from "@/types/game";
 import {
   SaveButton,
   type GallerySaving,
@@ -79,33 +80,32 @@ export function FaceReveal({
   isHost,
   onPlayAgain,
 }: FaceRevealProps) {
+  const t = useT();
   if (drawings.length === 0) {
-    return (
-      <p className="sheet px-8 py-6 text-muted">Nenhum desenho para mostrar.</p>
-    );
+    return <p className="sheet px-8 py-6 text-muted">{t.results.none}</p>;
   }
 
   // Which parts of the face each player drew, in the order of FACE_REGIONS.
   const parts = (d: FaceDrawing) =>
     [d.player1Id, d.player2Id].map((id, i) => ({
-      name: nameOf(players, id),
+      name: nameOf(players, id, t.results.someoneWhoLeft),
       fill: PLAYER_FILL[i],
       what: FACE_REGIONS.filter((r) =>
         d.assignments.some((a) => a.regionId === r.id && a.playerId === id),
       )
-        .map((r) => r.label.toLowerCase())
+        .map((r) => t.faceRegions[r.id as FaceRegionId].toLowerCase())
         .join(", "),
     }));
 
   return (
     <PairResults
-      mode="Caricatura a dois"
+      mode={t.modes["face-builder"].name}
       players={players}
       rounds={drawings.length}
       isHost={isHost}
       onPlayAgain={onPlayAgain}
-      title={`Vocês montaram ${drawings.length} ${drawings.length === 1 ? "caricatura" : "caricaturas"}`}
-      summary="Cada rosto tem seis partes, três para cada um, sem ver o que o outro desenhou."
+      title={t.results.faceTitle(drawings.length)}
+      summary={t.results.faceSummary}
     >
       {drawings.map((drawing) => (
         <PairCard

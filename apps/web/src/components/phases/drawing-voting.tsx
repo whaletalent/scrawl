@@ -2,6 +2,7 @@
 import { useState } from "react";
 import type { DrawingResult } from "@/types/game";
 import { StackedDrawing } from "@/components/canvas/stacked-drawing";
+import { useT } from "@/i18n/provider";
 
 interface DrawingVotingProps {
   drawings: DrawingResult[];
@@ -15,6 +16,7 @@ export function DrawingVoting({
   ownPairId,
   onVote,
 }: DrawingVotingProps) {
+  const t = useT();
   const [votes, setVotes] = useState<Record<number, string>>({});
 
   const voteable = drawings.filter((d) => d.pairId !== ownPairId);
@@ -29,7 +31,6 @@ export function DrawingVoting({
     onVote(pairId, rank);
   }
 
-  const rankLabels: Record<number, string> = { 1: "1º", 2: "2º", 3: "3º" };
   const rankFill: Record<number, string> = {
     1: "bg-amber",
     2: "bg-sky",
@@ -39,10 +40,10 @@ export function DrawingVoting({
   return (
     <div className="w-full flex flex-col gap-8">
       <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-3 pr-10">
-        <h2 className="text-4xl sm:text-6xl leading-none">Vote nos melhores</h2>
+        <h2 className="text-4xl sm:text-6xl leading-none">{t.voting.title}</h2>
         <p className="text-lg leading-normal max-w-[40ch]">
-          Escolha o 1º, 2º e 3º lugar.
-          {ownPairId && " O desenho da sua dupla fica de fora."}
+          {t.voting.hint}
+          {ownPairId && ` ${t.voting.ownLeftOut}`}
         </p>
       </div>
 
@@ -64,12 +65,12 @@ export function DrawingVoting({
                 layers={[drawing.imageLeftDataUrl, drawing.imageRightDataUrl]}
                 frames={drawing.stripFrames}
                 size={2}
-                alt={`Desenho: ${drawing.themeText}`}
+                alt={t.voting.drawingAlt(drawing.themeText)}
                 className="border-2 border-soft-strong"
               />
               <div
                 role="group"
-                aria-label={`Lugar para ${drawing.themeText}`}
+                aria-label={t.voting.placeFor(drawing.themeText)}
                 className="grid grid-cols-3 gap-2.5"
               >
                 {([1, 2, 3] as const).map((rank) => (
@@ -83,7 +84,7 @@ export function DrawingVoting({
                         : "bg-paper hover:bg-soft"
                     }`}
                   >
-                    {rankLabels[rank]}
+                    {t.voting.rank[rank]}
                   </button>
                 ))}
               </div>

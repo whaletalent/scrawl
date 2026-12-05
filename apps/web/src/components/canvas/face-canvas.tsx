@@ -5,6 +5,7 @@ import { FACE_REGIONS } from "@/lib/face-regions";
 import { getFaceTemplate } from "@/components/face-templates";
 import React, { forwardRef, useImperativeHandle } from "react";
 import type { FaceRegionId, FaceTemplateId } from "@/types/game";
+import { useT } from "@/i18n/provider";
 
 interface FaceCanvasProps {
   assignedRegions: FaceRegionId[];
@@ -38,6 +39,7 @@ export const FaceCanvas = forwardRef<FaceCanvasHandle, FaceCanvasProps>(
     } = useFaceCanvas(assignedRegions, { free });
 
     useImperativeHandle(ref, () => ({ exportImage }));
+    const t = useT();
 
     const Template = getFaceTemplate(faceTemplate);
 
@@ -102,7 +104,7 @@ export const FaceCanvas = forwardRef<FaceCanvasHandle, FaceCanvasProps>(
                         fontWeight="bold"
                         opacity="0.6"
                       >
-                        {region.label}
+                        {t.faceRegions[region.id as FaceRegionId]}
                       </text>
                     )}
                   </g>

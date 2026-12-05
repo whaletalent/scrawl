@@ -91,7 +91,7 @@ test("malformed messages get an error and don't break the connection", async () 
   const c = await connect(srv.url);
   const error = c.wait(type("error"));
   c.ws.send("this is not json");
-  await error;
+  assert.equal((await error).code, "invalid-message");
 
   const created = c.wait(type("room-state"));
   c.send({ type: "create-room", nickname: "ok" });
