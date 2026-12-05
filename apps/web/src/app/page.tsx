@@ -9,18 +9,20 @@ const DESCRIPTION =
   "Create a room, send the link and draw in pairs with 2 to 10 friends. Four game modes, nothing to install and no account needed.";
 
 // Link previews need absolute picture addresses: set NEXT_PUBLIC_SITE_URL to
-// the site's public origin at build time (e.g. https://user.github.io).
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL;
+// the site's public origin at build time; defaults to the GitHub Pages origin.
+const SITE_URL =
+  process.env.NEXT_PUBLIC_SITE_URL || "https://whaletalent.github.io";
 
 export const metadata: Metadata = {
-  metadataBase: SITE_URL ? new URL(SITE_URL) : undefined,
+  metadataBase: new URL(SITE_URL),
   title: TITLE,
   description: DESCRIPTION,
   openGraph: {
     type: "website",
     title: TITLE,
     description: DESCRIPTION,
-    images: [`${BASE_PATH}/landing/share.jpg`],
+    url: `${BASE_PATH}/`,
+    images: [{ url: `${BASE_PATH}/landing/og.png`, width: 1200, height: 627 }],
   },
   twitter: { card: "summary_large_image" },
   // Read by the landing's design checks (see public/assets/README.md).
